@@ -368,6 +368,38 @@ body.sim{height:100dvh;display:flex;flex-direction:column;overflow:hidden;backgr
 .maplibregl-ctrl-attrib{font:var(--t-caption)!important;background:var(--glass)!important;border-radius:var(--r-full)!important}
 .maplibregl-ctrl-bottom-right{bottom:76px!important}
 .stage .maplibregl-ctrl-bottom-right,.app[data-tab="now"] .maplibregl-ctrl-bottom-right{bottom:0!important}
+/* The live city (ADR 0060): the counter, the Insights tab and its charts. */
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--map-normal);box-shadow:0 0 0 0 var(--map-normal);animation:beat 2s var(--ease) infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(48,164,108,.5)}70%{box-shadow:0 0 0 9px rgba(48,164,108,0)}100%{box-shadow:0 0 0 0 rgba(48,164,108,0)}}
+.livebar{position:absolute;top:72px;left:12px;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;max-width:calc(100% - 24px);padding:8px 14px;border-radius:var(--r-full);background:var(--c-paper);box-shadow:var(--shadow-float);font:var(--t-caption);color:var(--c-ink-2);font-variant-numeric:tabular-nums}
+.livebar b{color:var(--c-ink)}
+.livebar .live-sep{width:1px;height:12px;background:var(--c-rule-2)}
+.app[data-tab="now"] .mapwrap .livebar,.stage .livebar{top:12px}
+.livecard{margin:0 0 16px;padding:16px 20px}
+.livecard .live-top{display:flex;align-items:center;gap:8px;color:var(--c-muted);font:var(--t-footnote)}
+.livecard .live-big{margin-top:6px;font:var(--t-title-2);color:var(--c-ink)}
+.livecard .live-big b{font-variant-numeric:tabular-nums}
+.livecard .live-sub{margin-top:4px;color:var(--c-ink-2);font:var(--t-subhead);font-variant-numeric:tabular-nums}
+.row.static{cursor:default}
+.counts.stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.counts.stats b{color:var(--c-ink)}
+.insight-card .counts{margin-bottom:12px}
+.insight-card .btn{margin-top:12px}
+.insight-grid{display:grid;gap:12px}
+.ring-card{display:flex;align-items:center;gap:20px}
+.ring{flex:none;width:112px;height:112px}
+.ring-bg{stroke:var(--c-paper-3)}
+.ring-fg{stroke:var(--map-normal)}
+.ring-n{fill:var(--c-ink);font-size:22px;font-weight:700}
+.chart{display:block;width:100%;height:auto}
+.chart .grid{stroke:var(--c-rule);stroke-width:1}
+.chart .grid.dash{stroke-dasharray:3 3}
+.chart .bar.good{fill:var(--map-normal)}
+.chart .bar.mid{fill:var(--map-possible)}
+.chart .bar.low{fill:var(--map-confirmed)}
+.chart .axis{fill:var(--c-muted);font-size:9px}
+.insight-pick{display:grid;gap:12px}
+@media (min-width:900px){.insight-grid{grid-template-columns:1fr 1fr}.insight-pick{grid-template-columns:1fr 1fr}.counts.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.ring-card+.card .counts.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
 const MOTION = `

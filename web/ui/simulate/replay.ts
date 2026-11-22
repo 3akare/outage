@@ -81,7 +81,7 @@ export function renderJudgeReplayJson(replay: ReplayData | null): Rendered {
 // The cache is named after the stylesheet's fingerprint (CSS_VERSION), so each new stylesheet drops the old cache, and
 // `cache:'no-cache'` makes "network first" really ask the network:
 // a plain fetch(e.request) was answered from the browser's own HTTP cache for up to an hour, which kept old files alive.
-const SW = `var K='sim-${CSS_VERSION}',P=['/app/simulate','/fonts/inter.woff2','/js/app.js','/js/map.js','/js/data.js','/js/places.js','/app.css','/favicon.svg','/demo-city.json','/lagos-sim.json','/lga-outlines.json','/lga-grid.json','/vendor/maplibre-gl/maplibre-gl.mjs','/vendor/maplibre-gl/maplibre-gl-worker.mjs','/vendor/maplibre-gl/maplibre-gl.css','${JUDGE_API_PATH}'];
+const SW = `var K='sim-${CSS_VERSION}',P=['/app/simulate','/fonts/inter.woff2','/js/app.js','/js/map.js','/js/data.js','/js/places.js','/js/city.js','/js/insights.js','/app.css','/favicon.svg','/demo-city.json','/lagos-sim.json','/lga-outlines.json','/lga-grid.json','/vendor/maplibre-gl/maplibre-gl.mjs','/vendor/maplibre-gl/maplibre-gl-worker.mjs','/vendor/maplibre-gl/maplibre-gl.css','${JUDGE_API_PATH}'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(K).then(function(c){return c.addAll(P.map(function(p){return new Request(p,{cache:'reload'});}));}).then(function(){return self.skipWaiting();}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==K;}).map(function(k){return caches.delete(k);}));}).then(function(){return self.clients.claim();}));});
 self.addEventListener('fetch',function(e){var u=new URL(e.request.url);

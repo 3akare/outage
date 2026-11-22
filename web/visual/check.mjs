@@ -13,7 +13,7 @@ mkdirSync(SHOTS, { recursive: true });
 const pages = [
   { path: '/', name: 'landing', expect: ['Your phone charger is a', 'Try the app in your browser', 'GitHub'] },
   { path: '/areas', name: 'areas', expect: ['Install Outage'] },
-  { path: '/app/simulate', name: 'simulate', expect: ['simulated data, not live', 'See the power around you', 'Choose a place'], app: true },
+  { path: '/app/simulate', name: 'simulate', expect: ['simulated data, not live', 'phones watching Lagos'], app: true },
   // The 20 Lagos LGAs and 376 wards are listed (ADR 0056).
   { path: '/area/lagos-mainland', name: 'area-lagos-mainland', expect: ['Install Outage', 'Wards in Lagos Mainland'], status: [200] },
   { path: '/area/ikeja-alade', name: 'area-ward', expect: ['Alade, Ikeja'], status: [200] },
@@ -110,14 +110,41 @@ try {
     watch(pg);
     const where = `/app/simulate${tag}`;
     await pg.goto(`${BASE}/app/simulate`, { waitUntil: 'networkidle' });
-    await pg.screenshot({ path: `${SHOTS}/simulate-welcome${tag}.png` });
-    await pg.click('#useloc');
+    // ADR 0060: no welcome screen and no click. The live city is already on the map: a counter of 50,000 or more phones, and every
+    // block with a real colour that changes as the clock moves.
+    await pg.waitForFunction(() => /\d/.test(document.querySelector('[data-live="phones"]')?.textContent ?? '') && window.__outageLive, null, { timeout: 15000 });
+    const liveBar = await pg.evaluate(() => ({ phones: Number((document.querySelector('.livebar [data-live="phones"]')?.textContent ?? '').replace(/,/g, '')), out: document.querySelector('.livebar [data-live="out"]')?.textContent ?? '' }));
+    if (liveBar.phones < 50000) fail(where, `live counter says ${liveBar.phones} phones, not 50,000 or more`);
+    else ok(where, `live counter: ${liveBar.phones} phones, ${liveBar.out}`);
+    if (!/^[1-9][\d,]* of 4,968 blocks out$/.test(liveBar.out)) fail(where, `no blocks out in the live city: "${liveBar.out}"`);
+    const live = await pg.evaluate(() => {
+      const st = Object.values(window.__outageLive.states());
+      return { total: st.length, kinds: [...new Set(st)].sort() };
+    });
+    if (live.total !== 4968 || live.kinds.includes('NO_DATA') || live.kinds.length < 3) fail(where, `live city states: ${JSON.stringify(live)}`);
+    else ok(where, `every one of ${live.total} blocks has a real state (${live.kinds.join(', ')})`);
+    await pg.waitForTimeout(2500);
+    await pg.screenshot({ path: `${SHOTS}/simulate-live${tag}.png` });
+    // Move the page's clock forward half an hour: the city must have changed colours on its own.
+    const before = await pg.evaluate(() => window.__outageLive.states());
+    await pg.evaluate(() => window.__outageLive.skip(30));
+    await pg.waitForTimeout(500);
+    const after = await pg.evaluate(() => window.__outageLive.states());
+    const flipped = Object.keys(before).filter((id) => before[id] !== after[id]).length;
+    if (flipped < 50) fail(where, `only ${flipped} blocks changed colour in 30 minutes`);
+    else ok(where, `${flipped} blocks changed colour in 30 simulated minutes`);
+    await pg.evaluate(() => window.__outageLive.skip(0));
+    await pg.click('nav.rail button[data-tab="now"]');
+    await pg.waitForTimeout(300);
+    if (!(await pg.innerText('#nowbody')).includes('Happening now')) fail(where, 'Now tab has no "Happening now" list');
     // Every place is an option: pick Ikeja, its first ward, then use it.
     await pg.selectOption('#plga', 'ikeja');
     await pg.selectOption('#pward', { index: 1 });
     await pg.selectOption('#pcell', { index: 1 });
     await pg.click('#usepick');
     await pg.waitForTimeout(600);
+    if (!/(Power is on|Power may be out|Power is out|Power is back)/.test(await pg.innerText('#spotcard'))) fail(where, 'the chosen place shows no live state before any replay');
+    else ok(where, 'the chosen place shows its live state before any replay');
     await pg.waitForTimeout(1600); // the fly-in to the place
     const counts = await pg.evaluate(() => ({ lgas: document.querySelectorAll('#plga option[value]:not([value=""])').length }));
     if (counts.lgas !== 20) fail(where, `picker offers ${counts.lgas} LGAs, not 20`);
@@ -141,12 +168,30 @@ try {
       else ok(where, 'tab bar is centred');
     }
     const bar = await pg.locator('nav.rail button').allInnerTexts();
-    if (bar.map((s) => s.trim()).join(',') !== 'Now,Map,Settings') fail(where, `bar is ${bar.join(',')}`);
-    else ok(where, 'bar is Now, Map, Settings');
+    if (bar.map((s) => s.trim()).join(',') !== 'Now,Map,Insights,Settings') fail(where, `bar is ${bar.join(',')}`);
+    else ok(where, 'bar is Now, Map, Insights, Settings');
     await pg.screenshot({ path: `${SHOTS}/simulate-map${tag}.png` });
     await pg.click('#map', { position: { x: Math.round(size.w / 2), y: Math.round((size.h - 140) / 2) } });
     await pg.waitForTimeout(1600);
     await pg.screenshot({ path: `${SHOTS}/simulate-area${tag}.png` });
+    const sheetText = await pg.innerText('#sheetbody').catch(() => '');
+    if (!/Last 30 days/.test(sheetText) || !/Light Score/.test(sheetText)) fail(where, 'the area sheet has no Last 30 days and Light Score');
+    else ok(where, 'the area sheet shows Last 30 days and a Light Score');
+    // The Insights tab: Light Score, hours of power per day, outages, longest outage and a timeline, for all of Lagos and for a place.
+    await pg.click('nav.rail button[data-tab="insights"]');
+    await pg.waitForSelector('#insights .ring', { timeout: 5000 });
+    const insText = await pg.innerText('#insights');
+    const wanted = ['Light Score', 'Average hours of power per day', 'The last 24 hours', 'Recent outages', 'Longest outages', 'Outages', 'Longest'];
+    const lack = wanted.filter((w) => !insText.includes(w));
+    if (lack.length) fail(where, `Insights is missing ${lack.join(', ')}`);
+    else ok(where, 'Insights tab has Light Score, hours a day, outages, longest outage and the timeline');
+    const bars = await pg.locator('#insights svg.chart rect.bar').count();
+    if (bars < 50) fail(where, `Insights charts drew only ${bars} bars`);
+    await pg.screenshot({ path: `${SHOTS}/simulate-insights${tag}.png` });
+    await pg.selectOption('#ilga', 'ikeja');
+    await pg.waitForTimeout(300);
+    if (!(await pg.innerText('#insights')).includes('Ikeja')) fail(where, 'Insights did not switch to Ikeja');
+    await pg.screenshot({ path: `${SHOTS}/simulate-insights-lga${tag}.png` });
     await pg.click('nav.rail button[data-tab="now"]');
     await pg.waitForTimeout(300);
     await pg.waitForFunction(() => !document.getElementById('go').disabled);
@@ -171,7 +216,7 @@ try {
     } catch {
       fail(where, 'the Light Alarm never rang');
     }
-    await pg.waitForFunction(() => document.getElementById('go').textContent === 'Simulate again', null, { timeout: 20000 });
+    await pg.waitForFunction(() => document.getElementById('go').textContent === 'Replay again', null, { timeout: 20000 });
     await pg.screenshot({ path: `${SHOTS}/simulate-restored${tag}.png` });
     for (const tab of ['settings']) {
       await pg.click(`nav.rail button[data-tab="${tab}"]`);
@@ -194,15 +239,15 @@ try {
       const d = await pg.evaluate(() => {
         const rail = document.querySelector('nav.rail').getBoundingClientRect();
         const b = [...document.querySelectorAll('nav.rail button')].map((e) => e.getBoundingClientRect());
-        return { railL: rail.left, railR: innerWidth - rail.right, firstL: b[0].left - rail.left, lastR: rail.right - b[b.length - 1].right, mid: (b[1].left + b[1].right) / 2, vw: innerWidth, sw: document.documentElement.scrollWidth, n: b.length };
+        return { railL: rail.left, railR: innerWidth - rail.right, firstL: b[0].left - rail.left, lastR: rail.right - b[b.length - 1].right, mid: b.length % 2 ? (b[b.length >> 1].left + b[b.length >> 1].right) / 2 : (b[b.length / 2 - 1].right + b[b.length / 2].left) / 2, vw: innerWidth, sw: document.documentElement.scrollWidth, n: b.length };
       });
       const bad = [];
       if (Math.abs(d.railL - d.railR) > 1) bad.push(`rail gaps ${d.railL}/${d.railR}`);
       if (Math.abs(d.firstL - d.lastR) > 1) bad.push(`first button ${d.firstL} vs last ${d.lastR}`);
-      if (Math.abs(d.mid - d.vw / 2) > 1) bad.push(`middle button at ${d.mid}, middle of screen ${d.vw / 2}`);
+      if (Math.abs(d.mid - d.vw / 2) > 1) bad.push(`middle of the bar at ${d.mid}, middle of screen ${d.vw / 2}`);
       if (d.sw > d.vw) bad.push(`horizontal scroll ${d.sw}`);
       if (bad.length) fail(where, bad.join('; '));
-      else ok(where, `rail gaps ${d.railL}/${d.railR}, button gaps ${d.firstL}/${d.lastR}, middle button at ${d.mid}`);
+      else ok(where, `rail gaps ${d.railL}/${d.railR}, button gaps ${d.firstL}/${d.lastR}, middle of the bar at ${d.mid}`);
       if (scheme === 'light') await pg.screenshot({ path: `${SHOTS}/dock-${w}.png` });
       await ctx.close();
     }
@@ -256,7 +301,6 @@ try {
     else ok(where, `${v.coloured} of ${v.cells} cells coloured`);
     if (path === '/app/simulate' && !blockOutlines) {
       // On the Map tab Lagos fills the map width, even though the map was first sized behind the Now tab.
-      await pg.getByText('Not now').click({ timeout: 2000 }).catch(() => {});
       await pg.locator('.rail button', { hasText: 'Map' }).click();
       await pg.waitForTimeout(1500);
       const span = await pg.evaluate(
@@ -318,7 +362,7 @@ try {
     await context.setOffline(true);
     try {
       await page.reload({ waitUntil: 'domcontentloaded' });
-      await page.waitForSelector('#useloc', { timeout: 8000 });
+      await page.waitForFunction(() => /\d/.test(document.querySelector('[data-live="phones"]')?.textContent ?? ''), null, { timeout: 8000 });
       const t = await page.innerText('body');
       if (t.includes('simulated data, not live')) ok('/app/simulate offline', 'reload offline still works, banner shown');
       else fail('/app/simulate offline', 'banner missing after offline reload');
@@ -331,7 +375,7 @@ try {
       for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) out.push(new URL(r.url).pathname);
       return out.sort();
     });
-    const allowed = ['/app/simulate', '/fonts/inter.woff2', '/js/app.js', '/js/map.js', '/js/data.js', '/js/charts.js', '/js/places.js', '/lagos-sim.json', '/lga-grid.json', '/lga-outlines.json', '/app.css', '/favicon.svg', '/demo-city.json',
+    const allowed = ['/app/simulate', '/fonts/inter.woff2', '/js/app.js', '/js/map.js', '/js/data.js', '/js/city.js', '/js/insights.js', '/js/places.js', '/lagos-sim.json', '/lga-grid.json', '/lga-outlines.json', '/app.css', '/favicon.svg', '/demo-city.json',
       '/vendor/maplibre-gl/maplibre-gl.mjs', '/vendor/maplibre-gl/maplibre-gl-worker.mjs', '/vendor/maplibre-gl/maplibre-gl.css', '/api/v1/public/judge/replay'];
     if (cached.every((p) => allowed.includes(p))) ok('cache', `only simulation files cached (${cached.join(', ')})`);
     else fail('cache', `unexpected cache entries: ${cached.join(', ')}`);
