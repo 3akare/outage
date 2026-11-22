@@ -272,7 +272,6 @@ function happeningRows() {
 function renderNow() {
   nowBody.innerHTML =
     `<header class="head"><div><p class="over">${spotSet ? 'Your place' : 'Lagos right now'}</p><h1>${spotSet ? esc(targetName()) : 'Outage'}</h1></div><span class="tag">Simulated</span></header>` +
-    liveCard() +
     spotCard() +
     `<div id="picker">${pickerHtml()}</div>` +
     `<div class="card why" id="why"${whyLines ? '' : ' hidden'}><h2>How sure is Outage?</h2><ul id="whylist">${(whyLines ?? []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` +
@@ -283,6 +282,7 @@ function renderNow() {
     '<h2 class="sec">Happening now</h2><ul class="group" id="happening">' + happeningRows() + '</ul>' +
     `<h2 class="sec">Local governments</h2><ul class="group" id="arealist">${nearbyRows()}</ul>` +
     `<ul class="group cards" id="maprow"><li><button type="button" class="row" data-goto="map"><span class="tile blue">${ICON.map}</span><span class="txt"><b>Open the map</b><span>Every block, coloured by power</span></span>${ICON.chevron}</button></li></ul>` +
+    liveCard() +
     '<p class="foot">Simulated power on real Lagos places: 20 local governments, 376 wards, 4,968 blocks. Map data from OpenStreetMap contributors, tiles by OpenFreeMap.</p>';
   drawn = { spot: spotCard(), list: nearbyRows(), hap: happeningRows() };
   bindNow();
