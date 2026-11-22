@@ -66,12 +66,12 @@ describe('landing /', () => {
 });
 
 describe('the app in the browser /app/simulate', () => {
-  it('UX1: the tabs are Now, Map, Settings, with Now first and selected (ADR 0054)', async () => {
+  it('UX1: the tabs are Now, Map, Insights, Settings, with Now first and selected (ADR 0054)', async () => {
     const { res, body } = await page('/app/simulate');
     expect(res.status).toBe(200);
-    expect(NAV_ORDER).toEqual(['Now', 'Map', 'Settings']);
+    expect(NAV_ORDER).toEqual(['Now', 'Map', 'Insights', 'Settings']);
     const nav = /<nav class="rail"[^>]*>(.*?)<\/nav>/.exec(body)?.[1] ?? '';
-    expect([...nav.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1])).toEqual(['now', 'map', 'settings']);
+    expect([...nav.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1])).toEqual(['now', 'map', 'insights', 'settings']);
     expect(nav).toMatch(/data-tab="now" aria-current="page"/);
   });
 

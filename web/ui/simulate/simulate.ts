@@ -32,6 +32,7 @@ export const STATE_WORDS = {
 const NAV: { id: string; label: string; icon: IconName }[] = [
   { id: 'now', label: 'Now', icon: 'home' },
   { id: 'map', label: 'Map', icon: 'map' },
+  { id: 'insights', label: 'Insights', icon: 'chart' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ];
 export const NAV_ORDER = NAV.map((n) => n.label);
@@ -52,6 +53,11 @@ const SCRIPT_ICONS: IconName[] = ['chevron', 'place', 'alarm', 'notifications', 
 
 export const legendHtml = (): string =>
   `<div class="maplegend" aria-hidden="true">${LEGEND.map((l) => `<span><i class="sw" data-state="${l.state}"></i>${l.label}</span>`).join('')}</div>`;
+
+/** The counter over the map: the live city's phones and blocks without power. The page's script fills the numbers every few seconds. */
+export const liveBarHtml = (): string =>
+  '<div class="livebar" role="status" aria-label="Live simulated city"><span class="pulse" aria-hidden="true"></span>' +
+  '<span><b data-live="phones">90,000</b> phones watching Lagos</span><span class="live-sep" aria-hidden="true"></span><span data-live="out">Simulated</span></div>';
 
 /** The app: the Now screen, the map and Settings. Reads without scripts as a list of areas. */
 export function appScreen(): string {
@@ -86,10 +92,12 @@ export function appScreen(): string {
     '<div class="mapwrap" id="mapwrap">' +
     '<div class="map" id="map" role="region" aria-label="Map with every block coloured by power. The Now screen and each area\'s sheet have the same information."></div>' +
     search +
+    liveBarHtml() +
     legendHtml() +
     controls +
     sheet +
     '</div>' +
+    '<section class="screen" id="insights" data-page="insights" aria-label="Insights" hidden></section>' +
     '<section class="screen" id="settings" data-page="settings" aria-label="Settings" hidden></section>' +
     '<div class="toast" id="toast" role="status" aria-live="polite"></div>' +
     `<div class="notif" id="notif" role="alert" aria-hidden="true"><span class="notif-ico">${LOGO_SVG}</span><div><b id="notift"></b><span id="notifb"></span></div></div>` +

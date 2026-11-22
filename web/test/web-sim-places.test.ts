@@ -136,8 +136,11 @@ describe('every Lagos block has a made-up power colour', () => {
   });
 
   it('the chosen place starts on, the rest of Lagos keeps its colours, and the landing map draws all of it', () => {
-    expect(appJs).toContain("on.has(c.id) ? 'NORMAL' : c.state");
+    // ADR 0060: the replay drives only the chosen blocks (from On); every other block keeps running live.
+    expect(appJs).toContain("for (const id of blocks) start[id] = 'NORMAL'");
+    expect(appJs).toContain('!override.has(c.id)');
     expect(landingJs).toContain('/lagos-sim.json');
+    expect(landingJs).toContain('buildCity');
     expect(landingJs).not.toContain('demo-city');
   });
 });

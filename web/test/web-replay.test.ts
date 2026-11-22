@@ -114,7 +114,7 @@ describe('Simulation page', () => {
     expect(body).toContain('/api/v1/public/judge/replay');
     expect(body).not.toContain('/api/map.json');
     for (const label of ['Power is on', 'Power may be out', 'Power is out', 'Power is back']) expect(body).toContain(label);
-    expect(body).toContain('Simulate again');
+    expect(body).toContain('Replay again');
     expect(body.match(/id="go"/g)?.length).toBe(1);
   });
 

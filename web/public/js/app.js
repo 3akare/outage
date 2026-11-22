@@ -1,8 +1,12 @@
 // The Outage app in the browser (ADR 0054). Simulated data only: the city file (/demo-city.json) and the replay of one
 // blackout built by the real detection engine (/api/v1/public/judge/replay). No storage, no cookies, no tracking.
-// Three tabs as on the phone: Now (one giant answer for your spot), Map (MapLibre over OpenFreeMap, map.js) and Settings.
+// Four tabs: Now (one giant answer for your spot), Map (MapLibre over OpenFreeMap, map.js), Insights and Settings.
+// Nothing waits for a click: from the first frame a live city of about 90,000 simulated phones runs in this page (city.js, ADR 0060),
+// and every block of Lagos always has a power state that changes over time. Picking a place and replaying a blackout still work on top of it.
 // The simulation runs on any place in Lagos: all 20 local governments, 376 wards and 4,968 blocks (places.js, ADR 0060).
+import { buildCity } from './city.js';
 import { duration } from './data.js';
+import { areaCardHtml, insightsHtml } from './insights.js';
 import { cellCentre, createMap } from './map.js';
 import { buildPlaces, targetBlocks } from './places.js';
 
@@ -50,6 +54,16 @@ const city = { cells: places.cells };
 const AREA_OF = Object.fromEntries(city.cells.map((c) => [c.id, c.area]));
 const AREAS = places.areas;
 const CELL = places.byId;
+/* The live city: every block has a state from the first frame (city.js). The clock is the real one, in minutes since 1970. */
+const sim = buildCity(places);
+let skipMin = 0; // only the visual check moves the clock (window.__outageLive.skip)
+const nowMin = () => Date.now() / 60000 + skipMin;
+{
+  const first = sim.states(nowMin());
+  city.cells.forEach((c, i) => {
+    c.state = first[i];
+  });
+}
 // The place the blackout is simulated on (the rest of Lagos keeps its made-up colours): { slug, cell } and its blocks, the spot first. Null until one is chosen.
 let target = null;
 let blocks = [];
@@ -90,13 +104,62 @@ $('myloc').onclick = () => {
 };
 
 /* ---- State of the city ---- */
-let state = M.states();
+const state = M.states();
+let override = new Set(); // blocks the replay is driving right now: the live city leaves them alone
 function setStates(next) {
   Object.assign(state, next);
   M.setStates(next);
   refreshNowLive();
   if (current) renderArea(current);
 }
+const fmt = (n) => n.toLocaleString('en-GB');
+let liveNow = sim.live(nowMin(), city.cells.map((c) => c.state));
+/** The counter at the top of the map and the Now tab. */
+function updateLive() {
+  const l = liveNow;
+  for (const el of QA('[data-live]')) {
+    const k = el.getAttribute('data-live');
+    el.textContent =
+      k === 'phones' ? fmt(l.phones) : k === 'out' ? `${fmt(l.blocksOut)} of ${fmt(l.blocks)} blocks out` : k === 'off' ? `${fmt(l.phonesOut)} phones without power` : k === 'lgas' ? `${l.lgasOut} of 20 local governments` : '';
+  }
+}
+/** One beat of the city: work out every block's state for this minute and repaint only the blocks that changed. */
+function liveTick() {
+  const t = nowMin();
+  const next = sim.states(t);
+  const diff = {};
+  let changed = 0;
+  city.cells.forEach((c, i) => {
+    if (!override.has(c.id) && state[c.id] !== next[i]) {
+      diff[c.id] = next[i];
+      changed++;
+    }
+  });
+  if (changed) {
+    Object.assign(state, diff);
+    M.setStates(diff);
+  }
+  liveNow = sim.live(t, city.cells.map((c) => state[c.id]));
+  updateLive();
+  if (!running && !override.size) liveSpot();
+  if (changed) {
+    refreshNowLive();
+    if (current) renderArea(current);
+  }
+  if (app.dataset.tab === 'insights' && !insAge(t) && document.activeElement?.tagName !== 'SELECT') renderInsights();
+}
+setInterval(liveTick, 4000);
+// A handle for the visual check (web/visual/check.mjs): the blocks' states, and a way to move the clock on by minutes.
+window.__outageLive = {
+  states: () => ({ ...state }),
+  skip(min) {
+    skipMin = min;
+    liveTick();
+  },
+};
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) liveTick();
+});
 function areaCounts(slug) {
   const n = { NORMAL: 0, POSSIBLE: 0, CONFIRMED: 0, RESTORED: 0, NO_DATA: 0 };
   for (const c of AREAS[slug].cells) n[state[c]] += 1;
@@ -132,14 +195,14 @@ function spotCard() {
     return (
       '<div class="status unset" id="spotcard" data-state="NO_DATA"><div class="status-top">' +
       `<span class="glyph">${ICON.place}</span><p class="status-word">Choose a place</p></div>` +
-      '<div class="status-body"><p class="sub">Pick any local government, ward or block in Lagos below, or tap a block on the map. The blackout is simulated there.</p></div></div>'
+      '<div class="status-body"><p class="sub">Lagos is running live below. Pick any local government, ward or block, or tap a block on the map, to see how its power is doing.</p></div></div>'
     );
   }
   return (
     `<div class="status" id="spotcard" data-state="${spotView.s}" aria-live="polite"><div class="status-top">` +
     `<span class="glyph">${ICON.logo}</span><p class="status-word">${WORDS[spotView.s]}</p><p class="status-for">${esc(forLine())}</p></div>` +
     `<div class="status-body"><p class="sub">${esc(spotView.sub)}</p>${track(spotView.step)}` +
-    `<button type="button" class="btn primary lg block" id="go"${R && !running ? '' : ' disabled'}>${running ? 'Simulating…' : 'Simulate a blackout'}</button></div></div>`
+    `<button type="button" class="btn lg block" id="go"${R && !running ? '' : ' disabled'}>${running ? 'Replaying…' : 'Replay a blackout here'}</button></div></div>`
   );
 }
 /* The picker: local government, then ward, then block. Every one of them is an option. */
@@ -190,9 +253,26 @@ function nearbyRows() {
 }
 let whyLines = null;
 let alarmOn = true;
+const liveCard = () =>
+  '<div class="card livecard"><p class="live-top"><span class="pulse" aria-hidden="true"></span>Live, simulated</p>' +
+  '<p class="live-big"><b data-live="phones"></b> phones watching Lagos</p>' +
+  '<p class="live-sub"><span data-live="out"></span> <span class="dot">·</span> <span data-live="off"></span></p></div>';
+function happeningRows() {
+  const t = nowMin();
+  return sim
+    .recent(t, 6)
+    .map((r) => {
+      const a = AREAS[r.ward];
+      const word = r.type === 'out' ? 'Power is out' : 'Power is back';
+      const ago = r.ago < 1 ? 'just now' : `${duration(Math.round(r.ago))} ago`;
+      return `<li><button type="button" class="row" data-area="${r.ward}"><span class="txt"><b>${esc(a.name.split(',').slice(-1)[0].trim())}: ${word}</b><span>${esc(a.name.split(',')[0])}, ${r.blocks} block${r.blocks === 1 ? '' : 's'}, ${ago}</span></span><span class="val word" data-state="${r.type === 'out' ? 'CONFIRMED' : 'RESTORED'}">${r.type === 'out' ? 'Out' : 'Back'}</span>${ICON.chevron}</button></li>`;
+    })
+    .join('');
+}
 function renderNow() {
   nowBody.innerHTML =
-    `<header class="head"><div><p class="over">${spotSet ? 'Your place' : 'Welcome'}</p><h1>${spotSet ? esc(targetName()) : 'Outage'}</h1></div><span class="tag">Simulated</span></header>` +
+    `<header class="head"><div><p class="over">${spotSet ? 'Your place' : 'Lagos right now'}</p><h1>${spotSet ? esc(targetName()) : 'Outage'}</h1></div><span class="tag">Simulated</span></header>` +
+    liveCard() +
     spotCard() +
     `<div id="picker">${pickerHtml()}</div>` +
     `<div class="card why" id="why"${whyLines ? '' : ' hidden'}><h2>How sure is Outage?</h2><ul id="whylist">${(whyLines ?? []).map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>` +
@@ -200,22 +280,37 @@ function renderNow() {
       ? '<h2 class="sec">Your power</h2><ul class="group tiles">' +
         `<li><button type="button" class="row" id="alarmrow" role="switch" aria-checked="${alarmOn}"><span class="tile red">${ICON.alarm}</span><span class="txt"><b>Light Alarm</b><span>Rings when power comes back</span></span><span class="switch"></span></button></li></ul>`
       : '') +
+    '<h2 class="sec">Happening now</h2><ul class="group" id="happening">' + happeningRows() + '</ul>' +
     `<h2 class="sec">Local governments</h2><ul class="group" id="arealist">${nearbyRows()}</ul>` +
     `<ul class="group cards" id="maprow"><li><button type="button" class="row" data-goto="map"><span class="tile blue">${ICON.map}</span><span class="txt"><b>Open the map</b><span>Every block, coloured by power</span></span>${ICON.chevron}</button></li></ul>` +
     '<p class="foot">Simulated power on real Lagos places: 20 local governments, 376 wards, 4,968 blocks. Map data from OpenStreetMap contributors, tiles by OpenFreeMap.</p>';
+  drawn = { spot: spotCard(), list: nearbyRows(), hap: happeningRows() };
   bindNow();
+  updateLive();
 }
+// Re-draw only the parts of the Now tab whose words changed, so a keyboard user's focus is not thrown away every few seconds.
+let drawn = { spot: '', list: '', hap: '' };
 function refreshNowLive() {
   const card = $('spotcard');
-  if (card) {
-    card.outerHTML = spotCard();
+  const spot = spotCard();
+  if (card && spot !== drawn.spot) {
+    card.outerHTML = spot;
+    drawn.spot = spot;
     bindNow();
   }
   const list = $('arealist');
-  if (list) {
-    list.innerHTML = nearbyRows();
-    bindNow();
-  }
+  if (!list) return;
+  const rows = nearbyRows();
+  const hap = happeningRows();
+  if (rows === drawn.list && hap === drawn.hap) return;
+  const keep = document.activeElement?.closest?.('#arealist, #happening') ? document.activeElement.getAttribute('data-area') : null;
+  const inList = keep ? document.activeElement.closest('#happening') ? 'happening' : 'arealist' : null;
+  list.innerHTML = rows;
+  if ($('happening')) $('happening').innerHTML = hap;
+  drawn.list = rows;
+  drawn.hap = hap;
+  bindNow();
+  if (keep) $(inList)?.querySelector(`[data-area="${keep}"]`)?.focus();
 }
 function bindNow() {
   for (const b of QA('[data-area]', nowBody)) b.onclick = () => openArea(b.getAttribute('data-area'));
@@ -263,13 +358,14 @@ function renderArea(slug) {
           .map((x) => `<li><button type="button" class="row" data-area="${x.slug}"><span class="txt"><b>${esc(x.name.split(',')[0])}</b><span>${esc(areaLine(x.slug))}</span></span>${ICON.chevron}</button></li>`)
           .join('')}</ul>`
       : `<h2 class="sec">Blocks (${a.cells.length})</h2><ul class="group">${a.cells
-          .map((id, i) => `<li><button type="button" class="row" data-cell="${id}"><span class="txt"><b>Block ${i + 1}</b><span>Simulate on this block and the ones next to it</span></span><span class="val word" data-state="${state[id]}">${SHORT[state[id]]}</span></button></li>`)
+          .map((id, i) => `<li><button type="button" class="row" data-cell="${id}"><span class="txt"><b>Block ${i + 1}</b><span>Show this block and the ones next to it</span></span><span class="val word" data-state="${state[id]}">${SHORT[state[id]]}</span></button></li>`)
           .join('')}</ul>`;
   sheetBody.innerHTML =
     `<div class="area-head"><div><h2>${esc(a.name)}</h2><p class="sub"><span class="word" data-state="${w}">${WORDS[w]}</span>, ${esc(areaLine(slug).toLowerCase())}</p></div>` +
     `<button type="button" class="icon-btn" id="close" aria-label="Close">${ICON.close}</button></div>` +
     `<div class="counts">${['CONFIRMED', 'POSSIBLE', 'RESTORED', 'NORMAL'].map((k) => `<div data-state="${k}"><b>${n[k]}</b><span>${SHORT[k]}</span></div>`).join('')}</div>` +
-    `<div class="btns"><button type="button" class="btn primary" id="simhere"${R && !running ? '' : ' disabled'}>Simulate a blackout here</button>` +
+    areaCardHtml(insightsOf(slug), slug) +
+    `<div class="btns"><button type="button" class="btn" id="simhere"${R && !running ? '' : ' disabled'}>Replay a blackout here</button>` +
     `<button type="button" class="btn" id="follow" aria-pressed="${followed[slug] ? 'true' : 'false'}">${followed[slug] ? `${ICON.check}Following` : `${ICON.notifications}Follow`}</button></div>` +
     kids +
     '<p class="foot">Colours show once 3 or more phones in a block agree.</p>';
@@ -280,6 +376,7 @@ function renderArea(slug) {
     start();
   };
   for (const b of QA('[data-area]', sheetBody)) b.onclick = () => openArea(b.getAttribute('data-area'));
+  for (const b of QA('[data-insights]', sheetBody)) b.onclick = () => openInsights(b.getAttribute('data-insights'));
   for (const b of QA('[data-cell]', sheetBody))
     b.onclick = () => {
       const id = b.getAttribute('data-cell');
@@ -303,6 +400,73 @@ M.on('cell', (id) => {
   else renderArea(current);
   M.select(id);
 });
+
+/* ---- Insights: the last 30 days of the live city, for all of Lagos, a local government or a ward ---- */
+const ins = { lga: '', ward: '' };
+const insCache = new Map(); // slug -> { at, d }: the numbers are worked out once a minute, not every few seconds
+const insAge = (t) => {
+  const hit = insCache.get(ins.ward || ins.lga);
+  return hit && t - hit.at < 1;
+};
+function insightsOf(slug) {
+  const t = nowMin();
+  const hit = insCache.get(slug);
+  if (hit && t - hit.at < 1) return hit.d;
+  const idx = slug ? AREAS[slug].cells.map((id) => sim.indexOf[id]) : city.cells.map((_, i) => i);
+  const d = sim.insights(idx, t);
+  insCache.set(slug, { at: t, d });
+  return d;
+}
+function insPicker() {
+  const lgas = places.lgas.map((a) => `<option value="${a.slug}"${a.slug === ins.lga ? ' selected' : ''}>${esc(a.name)}</option>`).join('');
+  const ws = ins.lga ? places.wardsOf(ins.lga) : [];
+  const wards = ws.map((a) => `<option value="${a.slug}"${a.slug === ins.ward ? ' selected' : ''}>${esc(a.name.split(',')[0])}</option>`).join('');
+  return (
+    `<label class="field"><span>Local government</span><select id="ilga"><option value="">All of Lagos</option>${lgas}</select></label>` +
+    `<label class="field"><span>Ward${ins.lga ? ` (${ws.length})` : ''}</span><select id="iward"${ins.lga ? '' : ' disabled'}><option value="">Whole local government</option>${wards}</select></label>`
+  );
+}
+function renderInsights() {
+  const slug = ins.ward || ins.lga;
+  const d = insightsOf(slug);
+  const scope = slug ? AREAS[slug] : null;
+  const kids = !scope ? places.lgas : scope.kind === 'lga' ? places.wardsOf(slug) : [];
+  const rank = kids
+    .map((a) => ({ slug: a.slug, name: scope ? a.name.split(',')[0] : a.name, ...(() => {
+      const k = insightsOf(a.slug);
+      return { score: k.score, avg: k.avgHours };
+    })() }))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const keep = $('insights').scrollTop;
+  $('insights').innerHTML = insightsHtml({
+    name: scope ? scope.name : 'All of Lagos',
+    data: d,
+    picker: insPicker(),
+    lines: scope ? `Right now: ${areaLine(slug)}.` : `Right now: ${fmt(liveNow.blocksOut)} of ${fmt(liveNow.blocks)} blocks out, ${liveNow.lgasOut} of 20 local governments affected.`,
+    rankTitle: scope ? 'Wards, best Light Score first' : 'Local governments, best Light Score first',
+    rank,
+    blocksWord: 'block',
+  });
+  $('insights').scrollTop = keep;
+  $('ilga').onchange = (e) => {
+    Object.assign(ins, { lga: e.target.value, ward: '' });
+    renderInsights();
+    $('ilga').focus();
+  };
+  $('iward').onchange = (e) => {
+    ins.ward = e.target.value;
+    renderInsights();
+    $('iward').focus();
+  };
+  for (const b of QA('[data-insights]', $('insights'))) b.onclick = () => openInsights(b.getAttribute('data-insights'));
+}
+/** Show the Insights tab for an area (or for all of Lagos with no slug). */
+function openInsights(slug = '') {
+  const a = AREAS[slug];
+  Object.assign(ins, a ? (a.kind === 'lga' ? { lga: slug, ward: '' } : { lga: a.lga, ward: slug }) : { lga: '', ward: '' });
+  tab('insights');
+  $('insights').scrollTop = 0;
+}
 
 /* ---- Search ---- */
 const q = $('q');
@@ -362,7 +526,6 @@ let on = {};
 let timer = 0;
 let running = false;
 let last = 'NORMAL';
-let START = { ...state };
 const pct = (p) => (p < 0.0001 ? 'under 0.01%' : `${(p * 100).toFixed(p < 0.01 ? 2 : 1)}%`);
 const stOf = (f) => (WORDS[f.cells[0]?.state] ? f.cells[0].state : 'NORMAL');
 function applyEvents(f) {
@@ -390,16 +553,16 @@ function setTarget(slug, cellId = null, fly = true) {
   SPOT = blocks[0];
   SPOT_LL = cellCentre(CELL[SPOT]);
   spotSet = true;
-  const on = new Set(blocks);
-  START = Object.fromEntries(city.cells.map((c) => [c.id, on.has(c.id) ? 'NORMAL' : c.state]));
+  override = new Set(); // until a replay starts, the place shows what the live city says
   const a = AREAS[slug];
   Object.assign(pick3, a.kind === 'lga' ? { lga: slug, ward: '', cell: '' } : { lga: a.lga, ward: slug, cell: cellId ?? '' });
-  reset();
+  whyLines = null;
+  liveSpot(false);
   M.setSpot(SPOT_LL);
   renderNow();
   if (current) renderArea(current);
   if (fly) flyTo(SPOT_LL, a.kind === 'lga' ? 11.4 : cellId ? 14.5 : 13.2, 1400);
-  toast(`Simulating in ${cellId ? 'a block in ' : ''}${a.name}.`);
+  toast(`Showing ${cellId ? 'a block in ' : ''}${a.name}.`);
 }
 function why(x) {
   whyLines = [
@@ -441,7 +604,13 @@ function run(i) {
     running = false;
     refreshNowLive();
     const go = $('go');
-    if (go) go.textContent = 'Simulate again';
+    if (go) go.textContent = 'Replay again';
+    // A few seconds on the last frame, then the place goes back to the live city.
+    timer = setTimeout(() => {
+      override = new Set();
+      toast('Back to the live city.');
+      liveTick();
+    }, 6000);
     return;
   }
   applyEvents(frames[i]);
@@ -456,8 +625,31 @@ function reset() {
   whyLines = null;
   simNow = null;
   spotView = { s: 'NORMAL', step: 0, since: null, sub: `${phones.length} of ${phones.length} phones nearby are charging.` };
-  state = { ...START };
-  M.setStates(START);
+  // The replay drives the chosen blocks from On; the rest of the city keeps running live.
+  override = new Set(blocks);
+  const start = {};
+  for (const id of blocks) start[id] = 'NORMAL';
+  Object.assign(state, start);
+  M.setStates(start);
+}
+/** The chosen place as the live city sees it: its spot block now, and for how long. */
+const STEP = { NORMAL: 0, POSSIBLE: 1, CONFIRMED: 2, RESTORED: 3 };
+function liveSpot(draw = true) {
+  if (!SPOT) return;
+  const i = sim.indexOf[SPOT];
+  const t = nowMin();
+  const { state: s, since } = sim.look(i, t);
+  const n = sim.phones[i];
+  const off = sim.phonesOff(i, s);
+  const sub = {
+    NORMAL: `${n} phones watch this block. All of them are on power.`,
+    POSSIBLE: `${off} of ${n} phones here stopped charging. Checking with the rest.`,
+    CONFIRMED: `${off} of ${n} phones here lost power together. Too many to be luck.`,
+    RESTORED: `Power is back. ${n} phones here are charging again.`,
+  }[s];
+  simNow = t * 60000;
+  spotView = { s, step: STEP[s], since: since === null ? null : since * 60000, sub };
+  if (draw) refreshNowLive();
 }
 function start() {
   if (!target) {
@@ -479,12 +671,10 @@ function ready(d) {
   first = frames.findIndex((f) => ['POSSIBLE', 'CONFIRMED'].includes(stOf(f)));
   if (first < 0) return fail();
   while (first > 0 && frames[first - 1].events.some((ev) => ev.type === 'UNPLUG')) first--;
-  reset();
   refreshNowLive();
 }
 function fail() {
-  R = null;
-  spotView = { s: 'NO_DATA', step: -1, since: null, sub: "Can't load the simulation. Check your connection and reload." };
+  R = null; // the replay button stays off; the live city does not need the replay
   refreshNowLive();
 }
 
@@ -513,7 +703,9 @@ function tab(id) {
   }
   $('now').hidden = id !== 'now';
   $('settings').hidden = id !== 'settings';
+  $('insights').hidden = id !== 'insights';
   if (id === 'settings') renderSettings();
+  if (id === 'insights') renderInsights();
   if (id === 'map' || (id === 'now' && wide())) requestAnimationFrame(() => M.map.resize());
 }
 for (const b of QA('.rail button')) b.onclick = () => tab(b.getAttribute('data-tab'));
@@ -549,39 +741,11 @@ function renderSettings() {
     };
 }
 
-/* ---- First run, as on a new phone ---- */
-function welcome() {
-  const w = document.createElement('div');
-  w.className = 'scrim';
-  w.innerHTML =
-    '<div class="dialog welcome" role="dialog" aria-modal="true" aria-labelledby="wt">' +
-    `<div class="appicon">${ICON.logo}</div><h2 id="wt">See the power around you</h2>` +
-    '<p>Outage notices when your phone stops charging because the power went out, checks with phones nearby, and tells you when the lights are back.</p>' +
-    `<div class="note">${ICON.place}<p>Pick any of the 20 local governments, 376 wards or 4,968 blocks of Lagos. Your real location is never read.</p></div>` +
-    '<div class="acts"><button type="button" class="btn primary lg" id="useloc">Choose a place</button><button type="button" class="btn text" id="notnow">Not now</button></div></div>';
-  app.appendChild(w);
-  $('useloc').focus();
-  $('useloc').onclick = () => {
-    w.remove();
-    land();
-    $('plga')?.focus();
-  };
-  $('notnow').onclick = () => {
-    w.remove();
-    land();
-  };
-}
-function land() {
-  app.classList.remove('intro');
-  renderNow();
-  M.showLagos(3000, padding());
-  if (app.dataset.tab === 'settings') renderSettings();
-}
-
 /* ---- Start ---- */
+// No welcome screen and no click needed: the live city is already running. On a phone the map is the first thing you see.
 renderNow();
-app.classList.add('intro');
-welcome();
+updateLive();
+if (!wide()) tab('map');
 fetch('/api/v1/public/judge/replay', { headers: { accept: 'application/json' } })
   .then((r) => {
     if (!r.ok) throw new Error(String(r.status));
