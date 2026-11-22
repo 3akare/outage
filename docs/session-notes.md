@@ -194,6 +194,6 @@ Decisions and open questions go here as they arise. The pre-compaction hook adds
 ## 2026-11-22 Kiroween submission pack
 - Decision: recommend the Frankenstein category (`docs/submission/category.md`). Resurrection is a secondary story, since the GridWatch idea is prior art and no code was reused.
 - Decision: the write-up says what the repo proves. It names the orchestrator because the log does. The planner, coder and semantic-reviewer sub-agents, Kiro IDE, CLI and Crew have no proof in the repo, so they are listed as gaps for the human.
-- Decision: the numbers in the brief (6 agents, 49 specs, 15 hooks) did not match the repo. The pack uses the repo numbers: 3 agents, 16 specs, 22 hooks in 13 files.
+- Decision: the numbers in the brief (6 agents, 49 specs, 15 hooks) did not match the repo. The pack uses the repo numbers: 3 agents, 16 specs, 22 hooks in 14 files.
 - Judge mode path (read from the code): first screen button "Try Judge mode", or Settings, About group, "Try Judge mode". Web: "Replay a blackout here" on Now, or Settings, "Replay a blackout".
 - Open for the human: video, Devpost form, repo About settings, tag push, social and blog posts, real phone test. All in `docs/submission/human-checklist.md`.

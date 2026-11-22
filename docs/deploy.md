@@ -70,7 +70,7 @@ Without the file the app still builds and runs. Push registration is off, follow
 
 ## 7. Publish the Android app (release)
 
-Pushing a tag that starts with `v` builds the real app and publishes it as the latest GitHub Release (`.github/workflows/release.yml`, `docs/adr/0061-real-release-pipeline.md`).
+Pushing a tag like `v1.0.0` (digits only; the tag must equal `versionName` in `android/outage/app/build.gradle.kts`) builds the real app and publishes it as the latest GitHub Release (`.github/workflows/release.yml`, `docs/adr/0061-real-release-pipeline.md`).
 
 1. Optional, once: add the four signing secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (how to make them: `.kiro/skills/release-apk/references/gradle-release.md`). Without them the APK is signed with the debug key. Changing the key later means everyone must uninstall and reinstall.
 2. Run `git tag v1.0.0 && git push origin v1.0.0`. The release is `outage-1.0.0.apk` at `https://github.com/3akare/outage/releases/download/v1.0.0/outage-1.0.0.apk`.

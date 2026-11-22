@@ -38,7 +38,7 @@ Why: the detection engine and the sensor are the risky parts, so they get a stro
 
 ## 4. Hooks (`.kiro/hooks/`)
 
-13 hook files hold 22 hooks. `.kiro/hooks/README.md` has the full map. Each hook, by file:
+14 hook files hold 22 hooks. `.kiro/hooks/README.md` has the full map. Each hook, by file:
 
 | File | Hook | Trigger | What it automates |
 |---|---|---|---|

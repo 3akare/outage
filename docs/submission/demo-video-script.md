@@ -25,6 +25,6 @@ Say the lines in plain English. Slow is fine.
 - Upload as Public on YouTube. Put the repo link and the live link in the description.
 
 ## Numbers used above, with their source
-- 16 specs: `.kiro/specs/`. 16 steering files: `.kiro/steering/`. 22 hooks in 13 files: `.kiro/hooks/`. 3 agents: `.kiro/agents/`.
+- 16 specs: `.kiro/specs/`. 16 steering files: `.kiro/steering/`. 22 hooks in 14 files: `.kiro/hooks/`. 3 agents: `.kiro/agents/`.
 - 12 properties: `docs/traceability.md`.
 - 20 LGAs and 376 wards: `docs/adr/0056-lagos-lgas-wards-and-cells.md`.

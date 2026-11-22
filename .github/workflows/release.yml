@@ -1,4 +1,4 @@
-# Publishes the real Outage app (android/outage) as a normal, non-prerelease GitHub Release when a tag v* is pushed.
+# Publishes the real Outage app (android/outage) as a normal, non-prerelease GitHub Release when a tag like v1.0.0 is pushed.
 # That makes https://github.com/3akare/outage/releases/latest point at the APK. See ADR 0061 and docs/deploy.md.
 # Signing: with the four RELEASE_KEY* secrets the APK is signed with the release key. Without them it is signed with the
 # debug key, so the release always installs. The probe build (tags probe-v*) is separate, in android.yml.
@@ -6,7 +6,7 @@ name: release
 
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: write
@@ -19,6 +19,13 @@ jobs:
         working-directory: android/outage
     steps:
       - uses: actions/checkout@v7
+      - name: Check the tag matches versionName
+        run: |
+          APP_VERSION="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n1)"
+          if [ "${GITHUB_REF_NAME#v}" != "$APP_VERSION" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $APP_VERSION in app/build.gradle.kts. Update it and the versionCode, then tag again."
+            exit 1
+          fi
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -41,6 +48,17 @@ jobs:
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           else
             echo "::warning::No release keystore secret. The APK will be signed with the debug key."
+          fi
+      - name: Fail on a half-set signing config
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          P1: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          P2: ${{ secrets.RELEASE_KEY_ALIAS }}
+          P3: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && { [ -z "$P1" ] || [ -z "$P2" ] || [ -z "$P3" ]; }; then
+            echo "::error::The keystore secret is set but a password or alias secret is empty. The APK would be debug-signed. Fix the secrets and tag again."
+            exit 1
           fi
       - name: Test, lint, build the APK
         env:
