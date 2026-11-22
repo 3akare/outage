@@ -73,6 +73,9 @@ object CellStates {
     fun withFloor(state: CellState, members: Int?): CellState =
         if (members != null && members < MEMBER_FLOOR) CellState.NO_DATA else state
 
+    /** The state of every cell of [map] to draw at [nowMs], by cell id. The Map tab colours the hexagons from exactly this. */
+    fun drawn(map: AreaMap, nowMs: Long): Map<String, CellState> = map.cells.associate { it.id to effective(it, nowMs) }
+
     /** The state to draw at [nowMs]: RESTORED expires to NORMAL after 24 hours. */
     fun effective(cell: MapCell, nowMs: Long): CellState {
         if (cell.state != CellState.RESTORED) return cell.state

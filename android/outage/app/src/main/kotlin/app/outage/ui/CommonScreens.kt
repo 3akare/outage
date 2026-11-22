@@ -37,10 +37,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.outage.R
-import app.outage.map.AreaMap
-import app.outage.map.DemoAreaMap
+import app.outage.map.CellState
+import app.outage.map.MapCell
 import app.outage.map.LAGOS_BOUNDS
 import app.outage.places.PlacesAssets
+import app.outage.places.PlacesGeo
 import app.outage.places.PlacePick
 
 /** The top of a pushed screen: a back row, then the screen's large title (iOS navigation). The back row is a 48 dp target (R6.4). */
@@ -135,14 +136,15 @@ fun FirstRunScreen(finish: () -> Boolean, save: (PlacePick) -> Boolean, onDone: 
         }
         return
     }
-    // The real street map of Lagos with the simulated blocks (ADR 0053), as a picture of what the app does.
+    // The real street map of Lagos with every block drawn as "no data". The real app never shows made-up power states
+    // (ADR 0060); the simulated map is for demo and judge mode only.
     val appContext = LocalContext.current.applicationContext
-    var demo by remember { mutableStateOf<AreaMap?>(null) }
+    var geo by remember { mutableStateOf<PlacesGeo?>(null) }
     LaunchedEffect(Unit) {
-        demo = withContext(Dispatchers.IO) { PlacesAssets.demoData(appContext)?.let { DemoAreaMap.build(System.currentTimeMillis(), it) } }
+        geo = withContext(Dispatchers.IO) { PlacesAssets.geo(appContext) }
     }
-    val demoCells = demo?.cells.orEmpty()
-    val states = remember(demo) { demoCells.associate { it.id to it.state } }
+    val demoCells = remember(geo) { geo?.cells.orEmpty().map { (id, ring) -> MapCell(id, "", CellState.NO_DATA, null, null, emptyList(), ring) } }
+    val states = remember(demoCells) { demoCells.associate { it.id to it.state } }
     val camera = remember { OutageMapController() }
     LaunchedEffect(Unit) { camera.fitTo(LAGOS_BOUNDS.corners(), 0, 16, 16, 16) }
     BoxWithConstraints(Modifier.fillMaxSize().background(Day.page)) {
