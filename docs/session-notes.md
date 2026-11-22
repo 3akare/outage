@@ -172,5 +172,5 @@ Decisions and open questions go here as they arise. The pre-compaction hook adds
 - Insights tab is back with Light Score, hours of power a day, outages, longest outage, a 24-hour timeline, recent outages and rankings, for all of Lagos, any local government or ward. Each area sheet has a "Last 30 days" card.
 - Decision: the welcome dialog is gone (it hid the city). Phones open on the Map tab.
 - Decision: the old Simulate button is now "Replay a blackout here". It still works and only drives the chosen blocks.
-- Android: not changed. It should get the same city later as a Kotlin port of `city.js` (same seed and hash, checked against test vectors). Not done because it is a large change that cannot be seen without an emulator.
+- Android: decision changed, the city simulator will NOT be ported to the app. The app shows real data only; its demo and judge mode keeps its own fixture-driven simulation.
 - Checked: typecheck, lint, test:ts, and `web/visual/check.mjs` against local wrangler dev. Screenshots at 390 and 1280 px show red, green, blue and orange blocks, the counter, and the Insights tab. Map colours stronger at low zoom so they read at Lagos-wide view.
