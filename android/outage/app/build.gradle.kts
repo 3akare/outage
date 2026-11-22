@@ -75,15 +75,35 @@ android {
         applicationId = "app.outage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "1.0.0"
         // Worker address for the live map. Empty means the labelled demo map (ADR 0022). Set with -PoutageApiBase=https://...
         buildConfigField("String", "API_BASE", "\"" + (providers.gradleProperty("outageApiBase").orNull ?: "") + "\"")
     }
 
+    // Release signing (ADR 0061). The values come from the environment, never from this file. The release workflow sets
+    // them from GitHub Actions secrets. Without them the release APK is signed with the debug key so it still installs.
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")?.let { File(it) }?.takeIf { it.isFile }
+    val hasReleaseKey = releaseKeystore != null &&
+        !System.getenv("RELEASE_KEYSTORE_PASSWORD").isNullOrEmpty() &&
+        !System.getenv("RELEASE_KEY_ALIAS").isNullOrEmpty() &&
+        !System.getenv("RELEASE_KEY_PASSWORD").isNullOrEmpty()
+    if (hasReleaseKey) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+    val releaseSigning = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = releaseSigning
         }
     }
 
