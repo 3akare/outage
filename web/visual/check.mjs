@@ -238,6 +238,7 @@ try {
   }
   // The tab bar is centred as drawn, and every web map starts on Lagos with its cells coloured.
   const BOX = { w: 2.7, s: 6.36, e: 4.37, n: 6.71 }; // LAGOS_BOUNDS in public/js/map.js
+  const CORE = { w: 3.18, s: 6.4, e: 3.62, n: 6.72 }; // CORE_BOUNDS in public/js/map.js: where a phone opens (ADR 0061)
   for (const w of [360, 390, 412, 768]) {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1, colorScheme: scheme });
@@ -309,7 +310,8 @@ try {
     if (v.cells !== 4968 || v.coloured / v.cells <= 0.5) fail(where, `cells coloured ${v.coloured} of ${v.cells}`);
     else ok(where, `${v.coloured} of ${v.cells} cells coloured`);
     if (path === '/app/simulate' && !blockOutlines) {
-      // On the Map tab Lagos fills the map width, even though the map was first sized behind the Now tab.
+      // On the Map tab the map fills its width with Lagos (the whole state on a wide screen, the dense core on a phone,
+      // ADR 0061), even though the map was first sized behind the Now tab.
       await pg.locator('.rail button', { hasText: 'Map' }).click();
       await pg.waitForTimeout(1500);
       const span = await pg.evaluate(
@@ -319,10 +321,11 @@ try {
           const z = m.project([b.e, b.n]);
           return { span: Math.abs(z.x - a.x), width: m.getCanvas().clientWidth };
         },
-        [BOX],
+        [size <= 600 ? CORE : BOX],
       );
-      if (span.span < span.width * 0.8) fail(where, `Lagos spans ${Math.round(span.span)} of ${span.width}px on the Map tab`);
-      else ok(where, `Lagos spans ${Math.round((span.span / span.width) * 100)}% of the map width on the Map tab`);
+      const what = size <= 600 ? 'the Lagos core' : 'Lagos';
+      if (span.span < span.width * 0.8) fail(where, `${what} spans ${Math.round(span.span)} of ${span.width}px on the Map tab`);
+      else ok(where, `${what} spans ${Math.round((span.span / span.width) * 100)}% of the map width on the Map tab`);
     }
     if (path === '/') {
       const hero = await pg.evaluate(() => {
