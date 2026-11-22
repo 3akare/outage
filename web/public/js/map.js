@@ -25,7 +25,10 @@ export const MAP_COLOURS = {
 const INK = token('--c-ink');
 const PAPER = token('--c-paper');
 const DOT = token('--c-focus');
-const colourBy = ['match', ['get', 'state'], ...Object.entries(MAP_COLOURS).flat(), MAP_COLOURS.NO_DATA];
+// The live city changes block colours every few seconds. setStates() writes each change to the block's feature-state ("st"), which
+// repaints without rebuilding the GeoJSON; the "state" property is only the first colour, before any change (ADR 0060).
+const stateOf = ['coalesce', ['feature-state', 'st'], ['get', 'state']];
+const colourBy = ['match', stateOf, ...Object.entries(MAP_COLOURS).flat(), MAP_COLOURS.NO_DATA];
 
 /** GeoJSON of the blocks: rings are [lat, lng] in the city file, GeoJSON wants [lng, lat] and a closed ring. */
 export function cellsGeoJson(cells, states) {
@@ -71,7 +74,7 @@ export function createMap(container, city, opts = {}) {
   window.__outageMap = map; // read-only handle for the visual check (web/visual/check.mjs)
   if (opts.attribution !== false) map.addControl(new AttributionControl({ compact: true }), 'bottom-right');
 
-  let states = {};
+  const states = {};
   let selected = null;
   let spot = null;
   const listeners = { cell: [], ready: [] };
@@ -104,7 +107,7 @@ export function createMap(container, city, opts = {}) {
         source: 'cells',
         paint: {
           'fill-color': colourBy,
-          'fill-opacity': ['case', ['==', ['get', 'state'], 'NO_DATA'], 0.12, ['boolean', ['feature-state', 'hover'], false], 0.5, 0.34],
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, ['case', ['==', stateOf, 'NO_DATA'], 0.12, ['boolean', ['feature-state', 'hover'], false], 0.85, 0.8], 11, ['case', ['==', stateOf, 'NO_DATA'], 0.12, ['boolean', ['feature-state', 'hover'], false], 0.5, 0.34]],
         },
       },
       firstLabel,
@@ -117,7 +120,7 @@ export function createMap(container, city, opts = {}) {
         paint: {
           'line-color': colourBy,
           'line-width': ['interpolate', ['linear'], ['zoom'], 9, 0.4, 13, 1, 16, 2],
-          'line-opacity': 0.7,
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0.1, 10, 0.7],
         },
       },
       firstLabel,
@@ -138,7 +141,7 @@ export function createMap(container, city, opts = {}) {
           type: 'line',
           source: 'lagos-grid',
           minzoom: 6,
-          paint: { 'line-color': INK, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 11, 0.8, 14, 1.2], 'line-opacity': 0.4 },
+          paint: { 'line-color': INK, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 11, 0.8, 14, 1.2], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 10, 0.4] },
         },
         map.getLayer('lga-line') ? 'lga-line' : 'cells-selected',
       );
@@ -196,16 +199,14 @@ export function createMap(container, city, opts = {}) {
     for (const fn of listeners.ready) fn();
   });
 
-  const refresh = () => {
-    if (ready) map.getSource('cells').setData(cellsGeoJson(city.cells, states));
-  };
 
   return {
     map,
-    /** Replace the state of some blocks: { id: state }. */
+    /** Replace the state of some blocks: { id: state }. Only these blocks repaint. */
     setStates(next) {
-      states = { ...states, ...next };
-      refresh();
+      Object.assign(states, next);
+      if (!ready) return;
+      for (const id in next) map.setFeatureState({ source: 'cells', id }, { st: next[id] });
     },
     states: () => ({ ...Object.fromEntries(city.cells.map((c) => [c.id, c.state])), ...states }),
     select(id) {
