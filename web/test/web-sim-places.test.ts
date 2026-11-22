@@ -147,7 +147,8 @@ describe('every Lagos block has a made-up power colour', () => {
 
 describe('every web map opens on Lagos', () => {
   it('is built with the Lagos box, never a world view', () => {
-    expect(mapJs).toContain('bounds: LAGOS_BOUNDS');
+    // A phone opens on the dense core, a wide screen on all of Lagos (ADR 0062).
+    expect(mapJs).toMatch(/bounds: [^\n]*CORE_BOUNDS : LAGOS_BOUNDS/);
     expect(mapJs).toMatch(/minZoom: MIN_ZOOM/);
     expect(appJs).not.toMatch(/center: \[8, 12\]|zoom: 1\.6/);
     expect(landingJs).not.toMatch(/center:/);

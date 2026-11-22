@@ -9,6 +9,13 @@ export const LAGOS = [3.42, 6.52];
 /** The box that holds all 20 local governments, [[west, south], [east, north]]. Every map starts here, so the first frame is
  * Lagos and never the world, even if /lga-outlines.json is slow or fails. A test (web/test/lga-geojson.test.ts) checks it still holds the served outlines. */
 export const LAGOS_BOUNDS = [[2.7, 6.36], [4.37, 6.71]];
+/**
+ * The dense mainland and island core (Ikeja, Mainland, Island, Lekki, Ikorodu). On a phone Lagos State is a thin strip
+ * with Ogun State above it, so a phone opens here instead (ADR 0061). Every LGA is still reachable by panning.
+ */
+export const CORE_BOUNDS = [[3.18, 6.4], [3.62, 6.72]];
+/** A map narrower than this opens on CORE_BOUNDS. */
+export const NARROW_PX = 600;
 /** Nobody needs to zoom out further than this: it still shows all of Lagos State and some of the coast. */
 export const MIN_ZOOM = 7;
 
@@ -60,7 +67,7 @@ export function createMap(container, city, opts = {}) {
     container,
     style: STYLE_URL,
     // Lagos from the first frame. Only a caller that asks for a centre on purpose gets one.
-    ...(opts.center ? { center: opts.center, zoom: opts.zoom ?? 10.5 } : { bounds: LAGOS_BOUNDS, fitBoundsOptions: { padding: opts.fitPadding ?? 24 } }),
+    ...(opts.center ? { center: opts.center, zoom: opts.zoom ?? 10.5 } : { bounds: container.clientWidth > 0 && container.clientWidth <= NARROW_PX ? CORE_BOUNDS : LAGOS_BOUNDS, fitBoundsOptions: { padding: opts.fitPadding ?? 24 } }),
     minZoom: MIN_ZOOM,
     maxZoom: 18,
     interactive: opts.interactive !== false,
@@ -85,7 +92,8 @@ export function createMap(container, city, opts = {}) {
   // Every land hex of Lagos as thin lines (one MultiLineString, shared edges once), under the LGA borders and names.
   const gridData = fetch('/lga-grid.json').then((r) => r.json()).catch(() => null);
   const showLagos = (ms, padding) => {
-    const box = lgaBox ? [[lgaBox[0], lgaBox[1]], [lgaBox[2], lgaBox[3]]] : LAGOS_BOUNDS;
+    const narrow = container.clientWidth > 0 && container.clientWidth <= NARROW_PX;
+    const box = narrow ? CORE_BOUNDS : lgaBox ? [[lgaBox[0], lgaBox[1]], [lgaBox[2], lgaBox[3]]] : LAGOS_BOUNDS;
     const pad = typeof padding === 'number' ? padding : { top: 24, bottom: 24, left: 24, right: 24, ...(padding ?? {}) };
     map.fitBounds(box, { padding: pad, duration: ms, animate: ms > 0, essential: true });
   };
