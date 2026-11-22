@@ -35,17 +35,25 @@ class HomeViewModel(
 
     fun refresh() {
         job?.cancel()
-        job = viewModelScope.launch {
-            _state.value = withContext(Dispatchers.IO) {
-                HomeReducer.reduce(
-                    sensor = sources.sensorState(),
-                    area = sources.areaStatus(),
-                    todayPowerHours = sources.todayPowerHours(),
-                    alarm = sources.alarmState(),
-                    online = connectivity.isOnline(),
-                    nowWallMs = nowWallMs(),
-                )
-            }
+        job = viewModelScope.launch { load(sources, connectivity, nowWallMs) { _state.value = it } }
+    }
+
+    companion object {
+        /**
+         * One refresh: the saved state is published first, then the Worker's newer answer, if any, without holding up the
+         * screen. A plain function so a JVM test drives the same code the ViewModel runs.
+         */
+        suspend fun load(sources: StatusSources, connectivity: Connectivity, nowWallMs: () -> Long, publish: (HomeUiState) -> Unit) {
+            fun read() = HomeReducer.reduce(
+                sensor = sources.sensorState(),
+                area = sources.areaStatus(),
+                todayPowerHours = sources.todayPowerHours(),
+                alarm = sources.alarmState(),
+                online = connectivity.isOnline(),
+                nowWallMs = nowWallMs(),
+            )
+            publish(withContext(Dispatchers.IO) { read() })
+            if (withContext(Dispatchers.IO) { sources.refreshArea() }) publish(withContext(Dispatchers.IO) { read() })
         }
     }
 }
