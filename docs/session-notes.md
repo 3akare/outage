@@ -184,3 +184,9 @@ Decisions and open questions go here as they arise. The pre-compaction hook adds
 - New: `web/test/e2e-real-data.test.ts`, recorded answers in `core/shared/fixtures/e2e/`, `RealDataPathTest.kt`, `docs/e2e-real-data.md`. No new dependency (the Now loader is a plain function so no coroutines test library is needed).
 - Not checked here: a real phone (see the hand-off list).
 
+
+## 2026-11-22 Deploy typecheck fix
+- Why the deploy failed while checks passed: `deploy-worker` runs `npm run typecheck`, but the `checks` workflow never did (it ran lint and tests only). `web/test/e2e-real-data.test.ts` (PR #38) uses `node:fs`, `node:path`, `node:url` and `import.meta.url`, and the web tsconfig uses Workers types, so `tsc` failed. Vitest does not typecheck, so the tests passed.
+- Decision: keep the test as is and add `web/test/node-shim.d.ts`, which declares only the few Node calls the test uses. `@types/node` is not in `.kiro/approved-dependencies.json`, so no dependency was added.
+- Decision: `checks.yml` now runs `npm run typecheck` after lint, so a PR cannot pass checks and then fail the deploy.
+- Checked: typecheck (root and web), lint, test:ts, web e2e test passes. In root `npm test`, one "post-deploy check" test fails with and without this change (it needs network).
