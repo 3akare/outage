@@ -9,7 +9,7 @@ import { icon, type IconName } from '../site/icons.ts';
 import type { Site } from '../site/layout.ts';
 import { LOGO_SVG } from '../site/logo.gen.ts';
 import { APP_CSS_HREF } from '../ui/app/design.ts';
-import { legendHtml, MAPLIBRE_CSS_PATH, SIMULATE_PATH } from '../ui/simulate/simulate.ts';
+import { legendHtml, liveBarHtml, MAPLIBRE_CSS_PATH, SIMULATE_PATH } from '../ui/simulate/simulate.ts';
 import lagosStates from '@outage/shared/fixtures/places/lagos-states.json' with { type: 'json' };
 import { CATALOG } from '../areas/catalog/index.ts';
 import { lgasOf } from '../areas/catalog/schema.ts';
@@ -69,7 +69,7 @@ export function renderLanding(site: Site): Rendered {
     '<p class="lead">Your phone charger is a power-grid sensor for your street.</p>' +
     `<div class="actions"><a class="btn primary lg" href="${SIMULATE_HREF}">Try the app in your browser</a><a class="btn text lg" href="#get">Get it for Android</a></div></div>` +
     '<figure class="stage" aria-label="Street map with simulated power blocks"><div class="stage-in">' +
-    `<div class="map" id="heromap"></div>${nowCard()}${legendHtml()}</div></figure></section>`;
+    `<div class="map" id="heromap"></div>${liveBarHtml()}${nowCard()}${legendHtml()}</div></figure></section>`;
   const how =
     '<section class="section" id="how" aria-labelledby="how-h"><div class="container">' +
     '<h2 id="how-h">One power cut, minute by minute.</h2>' +
