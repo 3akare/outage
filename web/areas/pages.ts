@@ -219,12 +219,15 @@ export type InstallInfo = { apkUrl: string; version: string; sizeBytes: number; 
 export function renderInstallPage(input: { site: Site; install: InstallInfo | null }): Rendered {
   const { site, install } = input;
   const href = install ? safeHref(install.apkUrl) : null;
+  let hasSha = false;
   let details = '<p>The Android app is not published yet. Check back soon.</p>';
   if (install && href) {
     const mb = Number.isFinite(install.sizeBytes) && install.sizeBytes > 0 ? `${(install.sizeBytes / 1_048_576).toFixed(1)} MB` : null;
     const sha = /^[0-9a-fA-F]{64}$/.test(install.sha256) ? install.sha256.toLowerCase() : null;
+    hasSha = sha !== null;
     details =
-      `<div class="actions"><a class="btn primary" href="${e(href)}">Download the APK</a></div><ul class="list"><li>Version: ${e(install.version)}</li>` +
+      `<div class="actions"><a class="btn primary" href="${e(href)}">Download the APK</a></div><ul class="list">` +
+      (install.version.trim() ? `<li>Version: ${e(install.version)}</li>` : '') +
       (mb ? `<li>Size: ${e(mb)}</li>` : '') +
       (sha ? `<li>SHA-256: <code>${e(sha)}</code></li>` : '') +
       '</ul>';
@@ -234,8 +237,10 @@ export function renderInstallPage(input: { site: Site; install: InstallInfo | nu
     details +
     '<h2>Allow installs from your browser</h2><ol><li>Tap the download link.</li>' +
     '<li>If Android says it blocked the install, tap Settings and turn on "Allow from this source" for your browser.</li>' +
-    '<li>Go back, open the downloaded file and tap Install.</li></ol>' +
-    '<p class="note">You can compare the SHA-256 above with the file you downloaded.</p></main>';
+    '<li>Go back, open the downloaded file and tap Install.</li>' +
+    '<li>If Google Play Protect warns that the app is unknown, tap More details, then Install anyway. Outage is not on Google Play yet.</li></ol>' +
+    (hasSha ? '<p class="note">You can compare the SHA-256 above with the file you downloaded.</p>' : '') +
+    '</main>';
   return html(layout({ site, title: 'Install Outage', description: 'Install the Outage Android app. Android only for now.', path: '/install', body }), 300);
 }
 

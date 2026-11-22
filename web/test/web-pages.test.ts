@@ -135,6 +135,13 @@ describe('W1 page without script', () => {
     expect(r.body).toContain('Install Outage');
   });
 
+  it('install page leaves out an empty version and the checksum note when there is no checksum', () => {
+    const r = renderInstallPage({ site: SITE, install: { apkUrl: SITE.apkUrl as string, version: '', sizeBytes: 0, sha256: '' } });
+    expect(r.body).toContain('Download the APK');
+    expect(r.body).not.toContain('Version:');
+    expect(r.body).not.toContain('SHA-256');
+  });
+
   it('W1_page_without_script: install page has link, version, size, checksum, Android-only note and steps', () => {
     const sha = 'ab'.repeat(32);
     const r = renderInstallPage({ site: SITE, install: { apkUrl: SITE.apkUrl as string, version: '0.1.0', sizeBytes: 5_242_880, sha256: sha } });
