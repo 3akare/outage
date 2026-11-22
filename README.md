@@ -2,9 +2,53 @@
 
 ![The Outage mark](core/shared/design/icon.svg)
 
-**Your phone charger is a power-grid sensor.** When grid power fails, every phone charging in an area stops charging in the same second. Outage collects those events, confirms blackouts area by area with nobody reporting anything, and tells people when power goes and when it comes back.
+**Your phone charger is a power-grid sensor.** When the grid fails in Lagos, every phone charging in that area stops charging in the same second. Outage collects those events, confirms a blackout area by area when enough phones agree, and tells people when power goes and when it comes back. Nobody has to report anything.
 
-Open source (MIT). Android only for the sensor; the website is for everyone else, including judges without an Android phone.
+Built for the Kiroween 2026 hackathon. Open source (MIT).
+
+## The problem
+
+In Lagos the power goes out many times a day. People shout "Up NEPA!" when it comes back. Today you find out by looking around or asking a neighbour. There is no live, street-level answer to "is the power out only at my place, or in my whole area?". Outage gives that answer, and it needs no new hardware and no typing from anyone. A phone on a charger already knows when the power stops.
+
+**Who it is for:** people in Lagos who want to know if a cut is just their home or the whole area, and who want a loud alarm the moment power returns.
+
+## Try it (no login, no setup)
+
+| What | Link |
+|---|---|
+| Live site | https://outage-api.bakaredavid007.workers.dev |
+| The app in your browser (works on any phone or laptop) | https://outage-api.bakaredavid007.workers.dev/app/simulate |
+| Android app (APK) | https://github.com/3akare/outage/releases/latest |
+| Step by step for judges | [docs/submission/judge-testing.md](docs/submission/judge-testing.md) |
+
+The browser app runs a simulated Lagos blackout built by the real detection engine. It always says "Simulated". To watch it, open `/app/simulate`, then tap **Replay a blackout here** on the Now tab. You can also open **Settings** and tap **Replay a blackout**.
+
+### Judge mode (Android app)
+
+Judge mode shows how Outage decides there is a blackout, with simulated data and nothing to set up. It needs no account, no permission and no network. There are two ways in:
+
+1. On the first screen after install ("Your charger is a power sensor", with **Choose my area** and **Not now**), tap **Try Judge mode**.
+2. Any time later: open the **Settings** tab, find the **About** group, and tap **Try Judge mode**.
+
+Inside Judge mode you get three pages: **Watch a recorded outage**, **Unplug my phone** and **How it works**. On "Unplug my phone", unplug your charger and watch your own phone join the simulated neighbours. No charger or emulator? Tap **Simulate unplug**. Everything in Judge mode is labelled **Simulated**. Tap **Leave Judge mode** to go back.
+
+(Code: `android/outage/app/src/main/kotlin/app/outage/ui/CommonScreens.kt`, `SettingsScreen.kt`, `DemoScreens.kt`. Decision: [docs/adr/0046-judge-mode-in-the-app.md](docs/adr/0046-judge-mode-in-the-app.md).)
+
+## Screenshots
+
+These are existing files in the repo, checked in by the visual test (`web/visual/run.sh`).
+
+| Android app, Now | Android app, History | Web app, blackout confirmed |
+|---|---|---|
+| ![Android Now](docs/visual/android-now.png) | ![Android History](docs/visual/android-history.png) | ![Web confirmed](docs/visual/simulate-confirmed.png) |
+
+More: [docs/visual/](docs/visual/).
+
+## How we used Kiro
+
+Read [docs/submission/how-kiro-was-used.md](docs/submission/how-kiro-was-used.md). It covers specs, steering, hooks, custom agents, MCP, property-based testing, skills and the Kiro Power, with file paths. The build log is [docs/kiro-log.md](docs/kiro-log.md). All Kiro files are in [.kiro/](.kiro/).
+
+The rest of this file is for developers.
 
 ## Where everything is
 
@@ -18,7 +62,7 @@ web/          One Cloudflare Worker. The phone and the browser both talk to it.
   ui/app/       The stylesheet every page shares
   public/js/    The street map (MapLibre over OpenFreeMap), history maths, the app in the browser
   ui/simulate/  The Android app in your browser at /app/simulate, on a simulated city
-  areas/      Public pages such as "Is there power in Yaba right now?"
+  areas/      Public area pages (/areas, /area/<slug>) and the Lagos boundary data they draw
   site/       Helpers every page shares
 core/
   detection/  The engine that decides "this is a blackout". Pure TypeScript, no I/O.
