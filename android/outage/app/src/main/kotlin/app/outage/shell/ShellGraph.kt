@@ -38,8 +38,12 @@ class ShellGraph(context: Context) {
     /** Set by the spot feature: saves the cell and "Ward, LGA" picked in first run (ADR 0056). False when it was not saved. */
     var saveSpot: (PlacePick) -> Boolean = { false }
 
+    /** Set when the build has a Worker address: asks the Worker for the spot's state (real mode only). */
+    var areaSync: AreaStatusSync? = null
+
     val sources: StatusSources = object : StatusSources by NoStatusSources {
         override fun areaStatus(): AreaStatus? = areaCache.read()
+        override fun refreshArea(): Boolean = areaSync?.refresh() ?: false
         override fun sensorState(): SensorState? = this@ShellGraph.sensorState()
         override fun todayPowerHours(): Double? = this@ShellGraph.todayPowerHours()
         override fun alarmState(): AlarmState? = this@ShellGraph.alarmState()

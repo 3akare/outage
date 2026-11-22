@@ -167,7 +167,7 @@ private fun MapPlaceholder(titleRes: Int, bodyRes: Int?) {
 @Composable
 private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?) {
     val map = load.map
-    val baseStates = remember(map, nowMs) { map.cells.associate { it.id to CellStates.effective(it, nowMs) } }
+    val baseStates = remember(map, nowMs) { CellStates.drawn(map, nowMs) }
     var listView by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var followedSlug by remember { mutableStateOf(followed?.read()) }

@@ -1,0 +1,16 @@
+{
+  "cell": "88589c994bfffff",
+  "days": 30,
+  "state": "RESTORED",
+  "precision": "CELL",
+  "sinceMs": 1795312450659,
+  "endUnknown": false,
+  "outages": [
+    {
+      "startMs": 1795311730588,
+      "endMs": 1795312450659,
+      "level": "CONFIRMED",
+      "precision": "CELL"
+    }
+  ]
+}
