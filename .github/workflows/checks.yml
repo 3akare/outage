@@ -19,6 +19,8 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm run lint
+      # Same typecheck the deploy-worker workflow runs, so a PR cannot pass checks and then fail the deploy.
+      - run: npm run typecheck
       - run: npm test
       - name: Detection property suite (2000 runs)
         run: FC_NUM_RUNS=2000 npx vitest --run --dir core/detection
