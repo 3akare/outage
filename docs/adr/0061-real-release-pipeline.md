@@ -1,12 +1,12 @@
 # ADR 0061: A tag publishes the real app as the latest release
 
-Status: ACCEPTED (2026-12-01).
+Status: ACCEPTED (2026-11-22).
 
 ## Context
 The landing page button "Get Outage for Android" opens `https://github.com/3akare/outage/releases/latest`. Only probe prereleases existed, and GitHub's "latest" ignores prereleases, so the link led nowhere. The release workflow named in the `release-apk` skill was never written.
 
 ## Decision
-- `.github/workflows/release.yml` runs when a tag `v*` is pushed. It decodes the optional Firebase config, runs the unit tests and lint, builds `assembleRelease`, renames the file `outage-<version>.apk` and runs `gh release create --latest`. It is not a prerelease and not a draft, so `/releases/latest` resolves to it.
+- `.github/workflows/release.yml` runs when a tag like `v1.0.0` is pushed (digits only, so `v1.0.0-rc1` does not publish). It first fails if the tag differs from `versionName` in `build.gradle.kts`, or if the keystore secret is set but a password or alias secret is empty. It decodes the optional Firebase config, runs the unit tests and lint, builds `assembleRelease`, renames the file `outage-<version>.apk` and runs `gh release create --latest`. It is not a prerelease and not a draft, so `/releases/latest` resolves to it.
 - Signing reads four environment variables set from GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. `android/outage/app/build.gradle.kts` uses them when all are present. If any is missing the release build is signed with the debug key, so the release always installs. No password or keystore is in git.
 - Version is 1.0.0, `versionCode` 2.
 

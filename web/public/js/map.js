@@ -11,7 +11,7 @@ export const LAGOS = [3.42, 6.52];
 export const LAGOS_BOUNDS = [[2.7, 6.36], [4.37, 6.71]];
 /**
  * The dense mainland and island core (Ikeja, Mainland, Island, Lekki, Ikorodu). On a phone Lagos State is a thin strip
- * with Ogun State above it, so a phone opens here instead (ADR 0061). Every LGA is still reachable by panning.
+ * with Ogun State above it, so a phone opens here instead (ADR 0062). Every LGA is still reachable by panning.
  */
 export const CORE_BOUNDS = [[3.18, 6.4], [3.62, 6.72]];
 /** A map narrower than this opens on CORE_BOUNDS. */

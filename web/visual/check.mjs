@@ -238,7 +238,7 @@ try {
   }
   // The tab bar is centred as drawn, and every web map starts on Lagos with its cells coloured.
   const BOX = { w: 2.7, s: 6.36, e: 4.37, n: 6.71 }; // LAGOS_BOUNDS in public/js/map.js
-  const CORE = { w: 3.18, s: 6.4, e: 3.62, n: 6.72 }; // CORE_BOUNDS in public/js/map.js: where a phone opens (ADR 0061)
+  const CORE = { w: 3.18, s: 6.4, e: 3.62, n: 6.72 }; // CORE_BOUNDS in public/js/map.js: where a phone opens (ADR 0062)
   for (const w of [360, 390, 412, 768]) {
     for (const scheme of ['light', 'dark']) {
       const ctx = await browser.newContext({ viewport: { width: w, height: 800 }, deviceScaleFactor: 1, colorScheme: scheme });
@@ -311,7 +311,7 @@ try {
     else ok(where, `${v.coloured} of ${v.cells} cells coloured`);
     if (path === '/app/simulate' && !blockOutlines) {
       // On the Map tab the map fills its width with Lagos (the whole state on a wide screen, the dense core on a phone,
-      // ADR 0061), even though the map was first sized behind the Now tab.
+      // ADR 0062), even though the map was first sized behind the Now tab.
       await pg.locator('.rail button', { hasText: 'Map' }).click();
       await pg.waitForTimeout(1500);
       const span = await pg.evaluate(

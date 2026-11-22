@@ -854,7 +854,7 @@ Each entry says what was done and which spec, steering, hook, skill or agent sha
 ## 2026-11-22 Kiroween submission pack
 - Rewrote the top of `README.md` for judges (problem, live links, APK link, exact Judge mode path, screenshots by reference, link to the Kiro write-up). Developer sections are unchanged apart from one stale line about area pages.
 - Wrote `docs/submission/`: `description.md`, `how-kiro-was-used.md`, `category.md`, `demo-video-script.md`, `judge-testing.md`, `disclosure.md`, `social-post.md`, `blog-post.md`, `human-checklist.md`.
-- Counts were read from the repo, not taken from the brief: 3 custom agents (not 6), 16 specs, 16 steering files, 13 hook files holding 22 hooks, 3 skills, 1 Power. Every Kiro claim cites a path.
+- Counts were read from the repo, not taken from the brief: 3 custom agents (not 6), 16 specs, 16 steering files, 14 hook files holding 22 hooks, 3 skills, 1 Power. Every Kiro claim cites a path.
 - Boundary data is GRID3 Operational Wards v4.0 on HDX (ADR 0056), so the pack does not call it "UN HDX".
 - Shaped by: the `pitch-writer` agent rules (claims cite sources), `.kiro/steering/product.md` (no over-claiming), the Kiroween rules page.
 - Gaps left for the human are listed at the end of `how-kiro-was-used.md` and in `human-checklist.md`.
