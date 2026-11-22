@@ -1,0 +1,16 @@
+{
+  "slug": "ikeja-opebi",
+  "name": "Opebi, Ikeja",
+  "state": "CONFIRMED",
+  "precision": "CELL",
+  "sinceMs": 1795312630435,
+  "endUnknown": false,
+  "history": [
+    {
+      "startMs": 1795312630435,
+      "level": "CONFIRMED",
+      "precision": "CELL",
+      "endMs": null
+    }
+  ]
+}
