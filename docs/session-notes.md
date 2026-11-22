@@ -172,5 +172,15 @@ Decisions and open questions go here as they arise. The pre-compaction hook adds
 - Insights tab is back with Light Score, hours of power a day, outages, longest outage, a 24-hour timeline, recent outages and rankings, for all of Lagos, any local government or ward. Each area sheet has a "Last 30 days" card.
 - Decision: the welcome dialog is gone (it hid the city). Phones open on the Map tab.
 - Decision: the old Simulate button is now "Replay a blackout here". It still works and only drives the chosen blocks.
-- Android: not changed. It should get the same city later as a Kotlin port of `city.js` (same seed and hash, checked against test vectors). Not done because it is a large change that cannot be seen without an emulator.
+- Android: decision changed, the city simulator will NOT be ported to the app. The app shows real data only; its demo and judge mode keeps its own fixture-driven simulation.
 - Checked: typecheck, lint, test:ts, and `web/visual/check.mjs` against local wrangler dev. Screenshots at 390 and 1280 px show red, green, blue and orange blocks, the counter, and the Insights tab. Map colours stronger at low zoom so they read at Lagos-wide view.
+
+## 2026-11-22 Android real-data path audit
+- Decision (owner): the website city simulator is not ported to Android. The app shows real data only. Demo and judge mode keep their own fixture-driven map.
+- Bug, app: the Now tab never showed a real area state. Nothing ever wrote the saved area state (`PrefsAreaCache.save` had no caller since the repo layout change), so real mode always said "unknown". New `AreaStatusSync` asks `/api/v1/public/cell/{cell}/outages?days=1` for the spot's own cell (at most every 30 s, only the cell is sent), saves the answer, clears it when the Worker has no public state, and keeps the old one when the call fails. `HomeViewModel.load` shows the saved state first, then the Worker's answer. Changing the spot clears the saved state.
+- Bug, app: the first-run screen coloured Lagos from the made-up `lagos-states.json` in the real app. It now draws every block as no data. Demo mode is unchanged.
+- Bug, server: an outage public at two precisions (the cell's own view and its res-7 parent) was listed twice in `historyForCells`, so the map sheet, area endpoints and the Power Log showed two rows for one outage. It is now listed once, at the finest precision (`web/site/status.ts`).
+- Checked and fine: ward and LGA slugs match between the app and the Worker (the e2e test checks every ward slug and that the map holds exactly the app's land cells); the map source in real mode never reads demo data; failed, empty and 503 map answers fall back to the cache or the empty message; History, Delete my data (map cache, outage cache, area cache, server delete) and Judge mode are untouched.
+- New: `web/test/e2e-real-data.test.ts`, recorded answers in `core/shared/fixtures/e2e/`, `RealDataPathTest.kt`, `docs/e2e-real-data.md`. No new dependency (the Now loader is a plain function so no coroutines test library is needed).
+- Not checked here: a real phone (see the hand-off list).
+

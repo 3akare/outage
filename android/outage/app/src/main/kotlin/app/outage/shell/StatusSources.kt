@@ -12,6 +12,9 @@ interface StatusSources {
     fun areaStatus(): AreaStatus?
     fun todayPowerHours(): Double?
     fun alarmState(): AlarmState?
+
+    /** Asks the Worker for the spot's state and saves it. True when [areaStatus] may now differ. Off the main thread. Default: nothing to ask. */
+    fun refreshArea(): Boolean = false
 }
 
 /** Used until the feature packages exist. */

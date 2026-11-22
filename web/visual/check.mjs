@@ -137,6 +137,15 @@ try {
     await pg.click('nav.rail button[data-tab="now"]');
     await pg.waitForTimeout(300);
     if (!(await pg.innerText('#nowbody')).includes('Happening now')) fail(where, 'Now tab has no "Happening now" list');
+    // The live card is the last card on the Now tab, after the picker and the lists.
+    const liveLast = await pg.evaluate(() => {
+      const cards = [...document.querySelectorAll('#nowbody > .card, #nowbody .card')];
+      const live = document.querySelector('#nowbody .livecard');
+      const pick = document.querySelector('#nowbody #picker');
+      return { isLast: cards.length > 0 && cards[cards.length - 1] === live, afterPicker: !!(live && pick && (pick.compareDocumentPosition(live) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+    });
+    if (!liveLast.isLast || !liveLast.afterPicker) fail(where, `live card is not the last card on the Now tab: ${JSON.stringify(liveLast)}`);
+    else ok(where, 'live card is the last card on the Now tab');
     // Every place is an option: pick Ikeja, its first ward, then use it.
     await pg.selectOption('#plga', 'ikeja');
     await pg.selectOption('#pward', { index: 1 });

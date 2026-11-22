@@ -33,6 +33,7 @@ import app.outage.net.PrefsCredentials
 import app.outage.net.UploadDriver
 import app.outage.net.UrlConnectionPost
 import app.outage.sensor.Sensor
+import app.outage.shell.AreaStatusSync
 import app.outage.shell.PrefsFollowedArea
 import app.outage.shell.ShellGraph
 import app.outage.ui.BatterySetupScreen
@@ -245,6 +246,9 @@ class OutageApp : Application() {
         if (!flow.changeSpot(pick.cell, pick.areaName, null)) return false
         val old = push.store.read()
         if (old != null && old.cell != pick.cell) push.follow(old.copy(cell = pick.cell)) { }
+        // The saved state belonged to the old spot; Now asks the Worker about the new one.
+        graph.areaCache.clear()
+        graph.areaSync?.reset()
         return true
     }
 
@@ -255,6 +259,13 @@ class OutageApp : Application() {
         val source = AreaMapSources.choose(BuildConfig.API_BASE, cache, demoData = { PlacesAssets.demoData(this) }) { url -> withContext(Dispatchers.IO) { MapHttp.get(url) } }
         graph.features.register(FeatureRegistry.AREA, R.string.nav_home, { MapScreen(source, followed, spotCell = { graph.onboarding.load()?.cell }) }, null)
         graph.deletes.register("map_cache") { cache.clear() }
+        // Now shows the Worker's state for the user's own cell (real builds only; a demo build has no Worker address).
+        if (BuildConfig.API_BASE.isNotBlank()) {
+            graph.areaSync = AreaStatusSync(
+                BuildConfig.API_BASE, cell = { graph.onboarding.load()?.cell },
+                save = { graph.areaCache.save(it) }, clear = { graph.areaCache.clear() },
+            )
+        }
         graph.deletes.register("followed_area") { followed.clear() }
     }
 }
