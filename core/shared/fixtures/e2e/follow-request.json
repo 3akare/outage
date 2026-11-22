@@ -1,0 +1,12 @@
+{
+  "installId": "kg4yq7mxwb2ndpr3tfhj5vcsaz",
+  "cell": "88588264a1fffff",
+  "fcmToken": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "kinds": [
+    "CONFIRMED",
+    "RESTORED"
+  ],
+  "quietStartMin": null,
+  "quietEndMin": null,
+  "tzOffsetMin": 60
+}

@@ -81,15 +81,21 @@ export function areaStatus(area: { cells: readonly string[] }, views: readonly P
 /** Outages of the last 30 days from the views covering the cells, newest first, duplicates removed. */
 export function historyForCells(cells: readonly string[], views: readonly PublicScopeView[], nowMs: number): PublicOutage[] {
   const wanted = new Set(cells);
-  const seen = new Set<string>();
+  // One outage can be public at two precisions (the cell's own view and its res-7 parent's). It is one outage, so it is
+  // listed once, at the finest precision. Found by the end-to-end test (web/test/e2e-real-data.test.ts).
+  const seen = new Map<string, number>();
   const out: PublicOutage[] = [];
   const add = (o: PublicOutage) => {
     const end = o.endMs ?? nowMs;
     if (end < nowMs - HISTORY_WINDOW_MS) return;
-    const key = `${o.startMs}|${o.level}|${o.precision}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push(o);
+    const key = `${o.startMs}|${o.level}`;
+    const at = seen.get(key);
+    if (at === undefined) {
+      seen.set(key, out.length);
+      out.push(o);
+    } else if (PRECISION_RANK[o.precision] > PRECISION_RANK[out[at].precision]) {
+      out[at] = o;
+    }
   };
   for (const view of views) {
     let covers = false;
