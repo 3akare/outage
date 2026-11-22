@@ -68,6 +68,17 @@ Follow pushes need the app to register with Firebase Cloud Messaging (free on th
 
 Without the file the app still builds and runs. Push registration is off, following an area shows "Push is not set up on this build", and Light Alarm, Test Light Alarm and the Alarm check work fully offline. Decision record: `docs/adr/0036-firebase-messaging-on-the-phone.md`.
 
+## 7. Publish the Android app (release)
+
+Pushing a tag that starts with `v` builds the real app and publishes it as the latest GitHub Release (`.github/workflows/release.yml`, `docs/adr/0061-real-release-pipeline.md`).
+
+1. Optional, once: add the four signing secrets `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (how to make them: `.kiro/skills/release-apk/references/gradle-release.md`). Without them the APK is signed with the debug key. Changing the key later means everyone must uninstall and reinstall.
+2. Run `git tag v1.0.0 && git push origin v1.0.0`. The release is `outage-1.0.0.apk` at `https://github.com/3akare/outage/releases/download/v1.0.0/outage-1.0.0.apk`.
+3. Download it and run `node .kiro/skills/release-apk/scripts/apk-info.mjs outage-1.0.0.apk --version 1.0.0 --url https://github.com/3akare/outage/releases/download/v1.0.0/outage-1.0.0.apk --json`.
+4. Copy `APK_URL`, `APK_VERSION`, `APK_SIZE_BYTES` and `APK_SHA256` into `web/wrangler.jsonc` under `vars`, commit, and run **deploy-worker**. Open `/install` to check.
+
+Until step 4, `APK_URL` stays on `releases/latest`.
+
 ## If something goes wrong
 
 - **"No workers.dev URL"**: do step 3, then run again.

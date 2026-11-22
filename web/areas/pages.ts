@@ -234,7 +234,8 @@ export function renderInstallPage(input: { site: Site; install: InstallInfo | nu
     details +
     '<h2>Allow installs from your browser</h2><ol><li>Tap the download link.</li>' +
     '<li>If Android says it blocked the install, tap Settings and turn on "Allow from this source" for your browser.</li>' +
-    '<li>Go back, open the downloaded file and tap Install.</li></ol>' +
+    '<li>Go back, open the downloaded file and tap Install.</li>' +
+    '<li>If Google Play Protect warns that the app is unknown, tap More details, then Install anyway. Outage is not on Google Play yet.</li></ol>' +
     '<p class="note">You can compare the SHA-256 above with the file you downloaded.</p></main>';
   return html(layout({ site, title: 'Install Outage', description: 'Install the Outage Android app. Android only for now.', path: '/install', body }), 300);
 }
