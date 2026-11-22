@@ -18,7 +18,7 @@ In Lagos the power goes out many times a day. People shout "Up NEPA!" when it co
 |---|---|
 | Live site | https://outage-api.bakaredavid007.workers.dev |
 | The app in your browser (works on any phone or laptop) | https://outage-api.bakaredavid007.workers.dev/app/simulate |
-| Android app (APK) | https://github.com/3akare/outage/releases/latest |
+| Android app (APK, v1.0.0) | https://github.com/3akare/outage/releases/download/v1.0.0/outage-1.0.0.apk ([all releases](https://github.com/3akare/outage/releases/latest)) |
 | Step by step for judges | [docs/submission/judge-testing.md](docs/submission/judge-testing.md) |
 
 The browser app runs a simulated Lagos blackout built by the real detection engine. It always says "Simulated". To watch it, open `/app/simulate`, then tap **Replay a blackout here** on the Now tab. You can also open **Settings** and tap **Replay a blackout**.
