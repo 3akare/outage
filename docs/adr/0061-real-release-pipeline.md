@@ -20,6 +20,11 @@ Android only updates an app when the new APK has the same signing key. If the fi
 4. Run the `deploy-worker` workflow. Open `/install` and check the link, size and checksum.
 Until step 3, `APK_URL` stays on `releases/latest`, so no link is broken.
 
+## Alternatives
+- Mark the probe prerelease as latest: rejected, GitHub ignores prereleases for `/releases/latest`.
+- Require a real signing key before any release: rejected, the release would be blocked until the owner sets secrets. Falling back to the debug key keeps it installable.
+- Host the APK only on the Worker: rejected, GitHub Releases already gives versioned, checksummed downloads.
+
 ## Consequences
 - Push to the phone is on only if the secret `FIREBASE_CONFIG_B64` is set. Without it the app builds and runs and push stays off (ADR 0036). `PushHost.isAvailable()` already guards every Firebase call.
 - The signing secrets can only be set by the owner (`.kiro/skills/release-apk/references/gradle-release.md`).

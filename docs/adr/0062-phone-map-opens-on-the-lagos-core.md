@@ -15,5 +15,15 @@ Lagos State is about 1.7 degrees wide and 0.35 tall. Fitted to a 390 px wide pho
 ## Result
 At 390 px the core spans about 95% of the map width (zoom 9.2). Before, the whole state spanned 96% at zoom 7.3 but as a strip.
 
+## Alternatives
+- Lock the map to the core with `maxBounds`: rejected, Badagry, Epe and Ibeju-Lekki would be unreachable.
+- Keep fitting the whole state and raise `minZoom`: rejected, the state is a thin strip on a phone whatever the zoom.
+- A separate phone map: rejected, one code path serves the app and the landing hero.
+
+## Consequences
+- On a phone, the far west, east and north of the state start off screen and need a pan or an LGA search.
+- Phone visual check thresholds changed, so a map that shows only a strip now fails.
+- The landing hero changes with the app, since both share `map.js`.
+
 ## Also in this change
 `/install` leaves out the "Version:" line when no version is configured, and shows the SHA-256 note only when a SHA-256 is shown.
