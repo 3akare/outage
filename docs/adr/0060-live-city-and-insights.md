@@ -18,7 +18,7 @@ The website showed a fixed made-up snapshot of Lagos. Nothing moved until a visi
 ## Alternatives
 - A web worker: not needed. A full pass over 4,968 blocks takes a few milliseconds.
 - Server-side simulation: rejected, it would put the load on the Worker.
-- Android: not ported in this change. A Kotlin port of `city.js` plus a map that repaints every few seconds is its own piece of work and could not be seen here (no emulator). Android demo mode still uses `lagos-states.json`. A later change should port `city.js` to Kotlin using the same seed and hash, and check it against test vectors from `web-city.test.ts`.
+- Android: the city simulator (`web/public/js/city.js`) will NOT be ported to the app. The Android app shows real data only. Its demo and judge mode keeps its own fixture-driven simulation (`lagos-states.json`); that is left as is.
 
 ## Consequences
 - `/js/city.js` and `/js/insights.js` join the service worker cache list and the visual check's allowed list.
