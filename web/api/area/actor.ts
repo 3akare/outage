@@ -55,6 +55,8 @@ export class AreaActor extends DurableObject<Env> {
   /** One RPC per parent per request (R7.2). */
   async ingest(input: AreaIngestInput): Promise<AreaResponse> {
     const res = await this.core.ingest(input);
+    // R5.3 for a move the Worker saw inside this request (ADR 0064): after this request's own events.
+    for (const r of input.removals ?? []) this.model?.removeMember(r, input.receiveTimeMs);
     await this.afterChange(input.receiveTimeMs);
     return res;
   }
