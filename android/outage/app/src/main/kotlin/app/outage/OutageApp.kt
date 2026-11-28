@@ -174,7 +174,7 @@ class OutageApp : Application() {
         graph.alarmState = { app.outage.alarm.AlarmHost.get(this).state() }
         if (BuildConfig.API_BASE.isNotBlank()) {
             val api = IngestApi(BuildConfig.API_BASE, UrlConnectionPost)
-            // Saved places may hold follows in other areas (ADR 0063); their cells are listed so those rows go too.
+            // Saved places may hold follows in other areas (ADR 0065); their cells are listed so those rows go too.
             val placeCells = PrefsPlacesDeleteCells(this)
             graph.deletes.registerServer {
                 val id = credentials.installId()
@@ -255,7 +255,7 @@ class OutageApp : Application() {
     }
 
     /**
-     * My places (ADR 0063): Home plus up to four more cells, each with its own alerts, saved in `my_places`. Their power is
+     * My places (ADR 0065): Home plus up to four more cells, each with its own alerts, saved in `my_places`. Their power is
      * read from the same map source as the Map tab. The add flow is a feature screen so Now can open it with a quick label.
      */
     private fun registerMyPlaces(push: PushHost): MyPlacesHub {

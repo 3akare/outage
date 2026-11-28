@@ -141,7 +141,7 @@ private fun selectedFilter(id: String?): Expression = Expression.eq(Expression.g
  * [cells] with their drawn [states]; [spotId] gets the blue "you are here" dot; [selectedId] a dark outline.
  * [outlines] is GeoJSON from [HexGeoJson.lines] (LGA or ward boundaries), drawn as a thin dashed line under the labels.
  * [grid] is GeoJSON from [HexGeoJson.grid]: every hex of Lagos as thin lines, under the outlines.
- * [places] is GeoJSON from [HexGeoJson.places]: saved places, drawn as a dark outline with their name on top (ADR 0063).
+ * [places] is GeoJSON from [HexGeoJson.places]: saved places, drawn as a dark outline with their name on top (ADR 0065).
  * [top] and [bottom] are how much of the map other things cover (the search bar, the sheet), so the camera centres
  * places in the part people can see. [onTap] gets the tapped cell id, or null for a tap on no cell.
  */

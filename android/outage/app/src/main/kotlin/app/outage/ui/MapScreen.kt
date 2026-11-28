@@ -96,7 +96,7 @@ val LocalMapBottomInset = compositionLocalOf { 0.dp }
  * right, and a sheet for a tapped area. Loads on open, then at most once a minute while visible (R4.4). Demo or Worker
  * JSON arrives through the same [AreaMapSource]. [spotCell] is the user's own cell; it wins when the source does not know it.
  * The areas are the Lagos local governments; the search also finds the bundled wards (ADR 0056) and flies to a ward's anchor,
- * and the LGA boundaries are drawn as a thin dashed line. Saved places ([myPlaces], ADR 0063) are outlined with their name,
+ * and the LGA boundaries are drawn as a thin dashed line. Saved places ([myPlaces], ADR 0065) are outlined with their name,
  * come first in the search, and a place tapped on Now opens here on its hexagon.
  */
 @Composable
@@ -208,7 +208,7 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?,
         if (id == null || map.cell(id) != null) null
         else geo?.ring(id)?.let { MapCell(id, places?.wardOfCell(id)?.lgaSlug ?: "", CellState.NO_DATA, null, null, emptyList(), it) }
     }
-    // Saved places (ADR 0063): each one's hexagon outlined with its name, Home included, and found first by the search.
+    // Saved places (ADR 0065): each one's hexagon outlined with its name, Home included, and found first by the search.
     val savedPlaces = myPlaces?.controller?.places?.collectAsStateWithLifecycle()?.value.orEmpty()
     val presetNames = PlacePreset.entries.associateWith { stringResource(presetRes(it)) }
     val homeLabel = stringResource(R.string.map_place_home)

@@ -6,7 +6,7 @@ import app.outage.net.FollowResult
 import app.outage.net.PushHost
 
 /**
- * `my_places` in SharedPreferences (ADR 0063): labels, cells and "Ward, LGA" names only, never a coordinate. Delete-my-data
+ * `my_places` in SharedPreferences (ADR 0065): labels, cells and "Ward, LGA" names only, never a coordinate. Delete-my-data
  * clears it. https://developer.android.com/training/data-storage/shared-preferences
  */
 // commit() on purpose, same as the other stores: "Deleted" is shown only after the data is on disk.

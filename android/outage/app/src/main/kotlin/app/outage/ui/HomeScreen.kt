@@ -69,7 +69,7 @@ fun HomeScreen(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 vm.refresh()
-                // The saved places' power comes from the same map data as the Map tab (ADR 0063).
+                // The saved places' power comes from the same map data as the Map tab (ADR 0065).
                 myPlaces?.let { hub -> launch(Dispatchers.IO) { hub.refresh() } }
                 delay(REFRESH_MS)
             }
@@ -80,7 +80,7 @@ fun HomeScreen(
     val name = remember(state, simulatedNow, sim.name) { if (simulatedNow) sim.name else spotName() }
     DayPage(scroll = scroll) {
         LargeTitle(name ?: stringResource(R.string.nav_now), supporting = stringResource(if (name != null) R.string.now_your_spot else R.string.now_no_spot), top = 20.dp)
-        // Home is required first: the places group shows once the spot is chosen (ADR 0063).
+        // Home is required first: the places group shows once the spot is chosen (ADR 0065).
         val places: (@Composable () -> Unit)? = if (myPlaces != null && name != null && !simulatedNow) {
             { NowPlaces(myPlaces, onOpenPlace, onAddPlace, onEditPlaces) }
         } else null

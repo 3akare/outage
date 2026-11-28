@@ -15,7 +15,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** ADR 0063: a place's bell follows and unfollows its cell through the existing follow API, and calls that fail are retried. */
+/** ADR 0065: a place's bell follows and unfollows its cell through the existing follow API, and calls that fail are retried. */
 class MyPlacesControllerTest {
     private val home = "88754e64dffffff"
     private val a = "88754e6499fffff"

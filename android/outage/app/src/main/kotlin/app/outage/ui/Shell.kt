@@ -113,7 +113,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                     onOpenMap = { shell.tab(Route.Map) },
                     // A spot from the old area map that is not a Lagos ward cell counts as not chosen (ADR 0056).
                     spotName = { graph.onboarding.load()?.takeUnless { SpotUpgrade.needsRepick(it, PlacesAssets.cachedPlaces()) }?.areaName },
-                    // My places (ADR 0063): a place opens the Map tab on its hexagon; adding uses the same picker as Home.
+                    // My places (ADR 0065): a place opens the Map tab on its hexagon; adding uses the same picker as Home.
                     myPlaces = graph.myPlaces,
                     onOpenPlace = { p -> graph.myPlaces?.focusOnMap(p.cell); shell.tab(Route.Map) },
                     onAddPlace = { preset -> shell.go(Route.Feature(addPlaceKey(preset))) },

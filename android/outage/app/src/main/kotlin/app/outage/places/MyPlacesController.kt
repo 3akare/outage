@@ -29,7 +29,7 @@ interface PlaceFollowClient {
 data class RemovedPlace(val place: SavedPlace, val index: Int)
 
 /**
- * My places with their alerts (ADR 0063). Every change is saved at once; a bell that is on follows the place's cell, and a
+ * My places with their alerts (ADR 0065). Every change is saved at once; a bell that is on follows the place's cell, and a
  * bell turned off or a removed place unfollows it. A follow or unfollow that could not be made (no network, not registered
  * yet) leaves the place unsynced, and [retryPending] tries again from Now's refresh loop. Home is never touched: a place
  * never shares Home's cell, and an unfollow is skipped for a cell Home follows, since the server keys a follow by cell.

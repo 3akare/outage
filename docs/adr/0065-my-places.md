@@ -1,4 +1,4 @@
-# ADR 0063: My places (Home plus up to four more)
+# ADR 0065: My places (Home plus up to four more)
 
 Status: ACCEPTED (2026-11-28). The owner asked for it: "When a user downloads the app, they pick the neighborhood boxes they care about, like their house, their office, or their parents' place, so they can see if those areas have light."
 

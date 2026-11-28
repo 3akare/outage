@@ -13,7 +13,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** ADR 0063: the saved places list, its stored form and the power each place shows. */
+/** ADR 0065: the saved places list, its stored form and the power each place shows. */
 class MyPlacesTest {
     private val home = "88754e64dffffff"
     private val cells = listOf("88754e6499fffff", "88754e649bfffff", "88754e6491fffff", "88754e6493fffff", "88754e6495fffff")

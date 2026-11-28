@@ -72,7 +72,7 @@ class PushHost private constructor(private val ctx: Context) {
         }
     }
 
-    /** Cells of saved places whose bell is on (My places, ADR 0063). Set by the app; read on the push thread. */
+    /** Cells of saved places whose bell is on (My places, ADR 0065). Set by the app; read on the push thread. */
     @Volatile var placeCells: () -> List<String> = { emptyList() }
 
     /** A refreshed token (R8, ADR 0035): sent again for the followed cell, if any, and for each followed saved place. */
@@ -92,7 +92,7 @@ class PushHost private constructor(private val ctx: Context) {
     }
 
     /**
-     * Follows a saved place's cell (ADR 0063). Unlike [follow] it leaves the Home follow choice alone and does not change
+     * Follows a saved place's cell (ADR 0065). Unlike [follow] it leaves the Home follow choice alone and does not change
      * the cell the delete call remembers; the places list its own cells for delete-my-data. The kinds and quiet hours are
      * Home's when set, so one choice covers every place.
      */
