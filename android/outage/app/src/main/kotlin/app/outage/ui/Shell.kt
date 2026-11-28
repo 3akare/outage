@@ -74,6 +74,8 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
     val spotSavedIn = stringResource(R.string.first_run_spot_saved_in)
     val spotLater = stringResource(R.string.first_run_spot_later)
     val scope = rememberCoroutineScope()
+    // The Map tab keeps its picked hex, search text and list/map choice while another tab is open (rememberSaveable state).
+    val mapState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
     Scaffold(
         containerColor = Day.page,
@@ -121,7 +123,9 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                     onAddPlace = { preset -> shell.go(Route.Feature(addPlaceKey(preset))) },
                     onEditPlaces = { shell.go(Route.Feature(PLACES_KEY)) },
                 )
-                Route.Map -> graph.features.get(FeatureRegistry.AREA)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_map, null)
+                Route.Map -> mapState.SaveableStateProvider("map") {
+                    graph.features.get(FeatureRegistry.AREA)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_map, null)
+                }
                 Route.History -> graph.features.get(FeatureRegistry.LOG)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_history, null)
                 Route.Settings -> SettingsScreen(
                     versionName = BuildConfig.VERSION_NAME,
