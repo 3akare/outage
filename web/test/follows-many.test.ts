@@ -38,7 +38,9 @@ describe('ADR 0064 several follows per install', () => {
         const store = new MemAlertsStore();
         const core = new AlertsCore(store);
         const results = cells.map((c) => core.follow(followBody(c) as never, NOW));
-        results.forEach((r, i) => expect(r).toBe(i < MAX_FOLLOWS_PER_INSTALL ? 'following' : 'limit'));
+        results.forEach((r, i) => {
+          expect(r).toBe(i < MAX_FOLLOWS_PER_INSTALL ? 'following' : 'limit');
+        });
         const held = cells.slice(0, MAX_FOLLOWS_PER_INSTALL);
         expect(store.followedCells(ID).sort()).toEqual([...held].sort());
         // A token refresh of a held cell replaces its row, even at the cap.
