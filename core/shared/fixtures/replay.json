@@ -618,6 +618,15 @@
       "pushMaxAgeMs": 600000,
       "staleArmedMs": 604800000,
       "horizonMs": 648000000,
+      "trust": {
+        "still": 1.25,
+        "moved": 0.8,
+        "wifiDropped": 1.5,
+        "wifiStayed": 1,
+        "wifiNone": 1,
+        "floor": 0.8,
+        "ceiling": 1.5
+      },
       "localOffsetMs": 3600000
     },
     "armed": 10,
