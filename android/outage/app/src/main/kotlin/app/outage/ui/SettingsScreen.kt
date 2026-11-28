@@ -22,6 +22,9 @@ object SettingsItems {
     class Group(val titleRes: Int, val items: List<Item>)
 
     const val ABOUT = "about"
+    /** ADR 0063. */
+    const val WHERE_CHARGE = "where_charge"
+    const val EXTRA_CLUES = "extra_clues"
 
     val groups = listOf(
         Group(
@@ -35,6 +38,8 @@ object SettingsItems {
             R.string.settings_group_phone,
             listOf(
                 Item("sensor", R.string.settings_sensor, R.drawable.ic_sym_bolt, Tokens.Colors.tileGreen),
+                Item(WHERE_CHARGE, R.string.settings_where_charge, R.drawable.ic_sym_plug, Tokens.Colors.tileBlue),
+                Item(EXTRA_CLUES, R.string.settings_extra_clues, R.drawable.ic_sym_insights, Tokens.Colors.tileIndigo),
                 Item("battery", R.string.settings_battery, R.drawable.ic_sym_battery, Tokens.Colors.tileGreen),
                 Item("notifications", R.string.settings_notifications, R.drawable.ic_sym_notifications, Tokens.Colors.tileRed),
                 Item("self_test", R.string.settings_self_test, R.drawable.ic_sym_check, Tokens.Colors.tileIndigo),
@@ -63,6 +68,8 @@ fun SettingsScreen(
     deleting: Boolean,
     onOpen: (String) -> Unit,
     onDeleteConfirmed: () -> Unit,
+    /** The value a row shows on its right, as a string resource ("Where I charge: On"), or null. */
+    valueRes: (String) -> Int? = { null },
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     DayPage(scroll = scroll) {
@@ -72,7 +79,7 @@ fun SettingsScreen(
             DayCard {
                 group.items.forEachIndexed { i, item ->
                     if (i > 0) RowDivider(TileInset)
-                    DayRow(stringResource(item.titleRes), tile = item.icon to item.tile, chevron = true) { onOpen(item.key) }
+                    DayRow(stringResource(item.titleRes), tile = item.icon to item.tile, value = valueRes(item.key)?.let { stringResource(it) }, chevron = true) { onOpen(item.key) }
                 }
             }
         }

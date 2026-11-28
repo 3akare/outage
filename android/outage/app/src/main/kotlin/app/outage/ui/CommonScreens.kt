@@ -118,19 +118,37 @@ private fun AboutLine(icon: Int, color: androidx.compose.ui.graphics.Color, text
  * records consent; [save] stores the picked cell and its name; [onDone] gets the saved "Ward, LGA", or null when skipped.
  */
 @Composable
-fun FirstRunScreen(finish: () -> Boolean, save: (PlacePick) -> Boolean, onDone: (String?) -> Unit, onTryJudge: (() -> Unit)? = null) {
+fun FirstRunScreen(
+    finish: () -> Boolean,
+    save: (PlacePick) -> Boolean,
+    onDone: (String?) -> Unit,
+    onTryJudge: (() -> Unit)? = null,
+    /** ADR 0063: after the spot is picked, the "Count my phone where I charge it" card; gets true after Allow. Null skips it. */
+    chargeChoice: ((Boolean) -> Unit)? = null,
+) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    var saved by remember { mutableStateOf<String?>(null) }
+    var askingWhere by rememberSaveable { mutableStateOf(false) }
+    var saved by rememberSaveable { mutableStateOf<String?>(null) }
     // https://developer.android.com/training/permissions/requesting (POST_NOTIFICATIONS is a runtime permission from API 33)
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onDone(saved) }
     fun next(area: String?) {
         saved = area
         if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else onDone(area)
     }
+    if (askingWhere) {
+        // One clear opt-in, never a cold system prompt (ADR 0063). Either answer goes on to notifications.
+        ChargePlaceOptIn { wanted -> chargeChoice?.invoke(wanted); askingWhere = false; next(saved) }
+        return
+    }
     if (picking) {
         Box(Modifier.fillMaxSize().background(Day.page).systemBarsPadding()) {
             PlacePicker(
-                onPicked = { pick -> if (save(pick)) { picking = false; next(pick.areaName) } },
+                onPicked = { pick ->
+                    if (save(pick)) {
+                        picking = false
+                        if (chargeChoice != null) { saved = pick.areaName; askingWhere = true } else next(pick.areaName)
+                    }
+                },
                 onExit = { picking = false },
             )
         }
