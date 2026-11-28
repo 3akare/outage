@@ -137,6 +137,17 @@ The algorithm and the twelve properties P1 to P12 come from the master brief, Pa
 1. THE test suite SHALL replay golden fixtures of real outages recorded in the field test and compare the full decision list.
 2. THE fixture format SHALL be shared with `tools/sim` and Judge mode replay.
 
+### R18 Phone clues (added 2026-11-28, ADR 0064)
+**User story:** As the product owner, I want a phone that stayed still, or whose Wi-Fi dropped with the charger, to be trusted a little more, without a clue ever blocking a report.
+1. THE engine SHALL accept optional `wifi` (`DROPPED`, `STAYED`, `NONE`) and `motion` (`STILL`, `MOVED`) on events, SHALL use them on `UNPLUG` only, and SHALL report any other value in `outputs.rejected` (R2.6).
+2. FOR each drop, THE engine SHALL compute a trust multiplier clamp(motion x wifi, `trust.floor`, `trust.ceiling`) from `params.trust`; a drop without clues SHALL have trust exactly 1.
+3. FOR each window, THE engine SHALL compute `evidence` as the sum of the trust of the drop that counts each install in k, and SHALL compute p = P(X >= evidence | Poisson mu), extended to a non-integer value by the regularized incomplete gamma.
+4. THE engine SHALL NOT use clues for k, n, lambda, eligibility, weights, hints or the minimum k of a level, so clues SHALL NOT make a window with one drop reach `POSSIBLE` or with two drops reach `CONFIRMED` (R6.3, P1), and SHALL NOT make an eligible drop ineligible (R3.6).
+5. A clue that means "more likely an outage" (`STILL`, `DROPPED`) SHALL NOT lower a drop's trust, and a clue that means "less likely" (`MOVED`, `STAYED`, `NONE`) SHALL NOT raise it.
+6. WHEN no event carries a clue, THE engine's decisions, explanations, pushes and state SHALL equal those it produced before this requirement.
+7. THE explanation SHALL carry `evidence` whenever it differs from k, so p and the level still recompute from the explanation alone (R13.3). It is an aggregate number and SHALL NOT be per install.
+8. R6.5 (no level change from `LOW`/`HIGH` confidence) still holds: confidence is not a clue.
+
 ## Analysis of requirements (gaps found and how they were fixed)
 
 Done by Kiro Web. Run Kiro's Analyze Requirements in IDE on this file and record the result here.

@@ -4,6 +4,15 @@ import { isCell as isValidRes8Cell } from './h3.ts';
 import { isInstallId } from './ingest.ts';
 
 export const PUSH_KINDS = ['CONFIRMED', 'RESTORED'] as const;
+
+/**
+ * Most places one install may follow (ADR 0064): the app lets a person save several places (Home, Work, Parents...) and
+ * follow each, one row per (installId, cell). The area actor of each cell's res-7 parent holds that cell's rows and
+ * refuses a new cell beyond this many for the install there (HTTP 409 `follow_limit`). Re-following a cell already
+ * followed (token refresh, new quiet hours) is always allowed. The phone should keep its own list at this size.
+ */
+export const MAX_FOLLOWS_PER_INSTALL = 5;
+export type FollowResult = 'following' | 'limit';
 export type PushKind = (typeof PUSH_KINDS)[number];
 
 /** FCM registration tokens are about 160 characters in practice; the bound is generous and the alphabet is the token one. */

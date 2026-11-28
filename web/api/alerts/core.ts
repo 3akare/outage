@@ -1,6 +1,6 @@
 // Subscriptions and push dispatch for one area actor (alerts-and-light-alarm design 5.1, 5.3, R6, R8, R10; property L7).
 // Pure apart from the injected store. The actor shell owns the clock, the alarm and the FCM client.
-import type { FollowRequest } from '@outage/shared';
+import { type FollowRequest, type FollowResult, MAX_FOLLOWS_PER_INSTALL } from '@outage/shared';
 import { type AreaPush, type PlannedMessage, plan, type SentMemory, type Subscription } from './planner.ts';
 import type { PushQueue, QueuedMessage } from './sender.ts';
 
@@ -11,6 +11,8 @@ export interface AlertsStore extends PushQueue, SentMemory {
   /** Replaces the row for (install, cell) (R8.5). Returns rows written. */
   putSubscription(s: Subscription): number;
   subscriptionsForCell(cell: string): Subscription[];
+  /** Cells this install follows in this actor (ADR 0064 cap). */
+  followedCells(installId: string): string[];
   /** Removes the subscription and its queued messages. Returns rows removed. */
   removeSubscriptionRows(installId: string, cell: string): number;
   /** Queue rows, skipping any whose key is already queued or sent. */
@@ -22,9 +24,15 @@ export interface AlertsStore extends PushQueue, SentMemory {
 }
 
 export class AlertsCore {
-  constructor(private readonly store: AlertsStore) {}
+  constructor(
+    private readonly store: AlertsStore,
+    private readonly maxFollows: number = MAX_FOLLOWS_PER_INSTALL,
+  ) {}
 
-  follow(req: FollowRequest, nowMs: number): void {
+  /** Store or replace the row (R8.5). A new cell beyond the per-install cap is refused and nothing is written. */
+  follow(req: FollowRequest, nowMs: number): FollowResult {
+    const cells = this.store.followedCells(req.installId);
+    if (!cells.includes(req.cell) && cells.length >= this.maxFollows) return 'limit';
     this.store.putSubscription({
       installId: req.installId,
       cell: req.cell,
@@ -35,6 +43,7 @@ export class AlertsCore {
       tzOffsetMin: req.tzOffsetMin,
       createdMs: nowMs,
     });
+    return 'following';
   }
 
   unfollow(installId: string, cell: string): void {

@@ -74,6 +74,7 @@ The Light Alarm works with no network and with the app closed. Pushes need the n
 7. THE push SHALL carry the cell and episode in its data for opening the area page.
 8. THE push SHALL be marked high priority for `CONFIRMED` and for `RESTORED`.
 9. WHEN the decision's event time is more than 10 minutes old, THE system SHALL NOT send the push (the engine rule, kept as a second check).
+10. ADDED 2026-11-28 (ADR 0064): THE user MAY follow several cells (saved places such as Home, Work, Parents). THE area actor SHALL hold at most `MAX_FOLLOWS_PER_INSTALL` (5) followed cells per install and SHALL answer a follow of a further cell with HTTP 409 `follow_limit`, storing nothing; a follow of a cell already followed SHALL replace its row (R8.5). Delete-my-data SHALL clear the install's follows in every parent of the cells the request lists (R10.2).
 
 ### R7 Quiet hours
 1. THE user SHALL be able to set quiet hours as a start time and an end time. A window may cross midnight.
