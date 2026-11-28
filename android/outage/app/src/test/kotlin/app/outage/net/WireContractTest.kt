@@ -21,6 +21,8 @@ class WireContractTest {
     private val allowedKeys = setOf(
         "installId", "seq", "type", "elapsedMs", "cell", "confidence", "timeQuality",
         "stopReason", "reason", "schedulingDelayMs", "batteryPct", "plugType", "refSeq", "answer",
+        // ADR 0063, all optional.
+        "wifi", "motion", "cellSource",
     )
 
     @Test

@@ -17,6 +17,13 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.runtime.Composable
 import app.outage.net.IngestApi
+import app.outage.net.SensorOutbox
+import app.outage.here.Here
+import app.outage.ui.ExtraCluesScreen
+import app.outage.ui.SettingsItems
+import app.outage.ui.WhereIChargeScreen
+import app.outage.ui.readWhereState
+import app.outage.ui.whereStateRes
 import app.outage.net.PushHost
 import app.outage.onboarding.OnboardingFacts
 import app.outage.onboarding.OnboardingFlow
@@ -74,6 +81,7 @@ class OutageApp : Application() {
         graph = ShellGraph(this)
         app.outage.alarm.ChannelSetup.ensure(this)
         registerPowerLog()
+        registerHere()
         registerMap()
         registerSensor()
         forgetHomeWatch()
@@ -149,8 +157,12 @@ class OutageApp : Application() {
                 // A start while unplugged changes the phase without an event; tell visible screens to read again.
                 app.outage.sensor.SensorPulse.bump()
                 if (upload == null && BuildConfig.API_BASE.isNotBlank()) {
-                    upload = UploadDriver(IngestApi(BuildConfig.API_BASE, UrlConnectionPost), credentials, sensor) { onboarding.load()?.cell }
-                        .also { it.start() }
+                    // ADR 0063: each event carries the cell fixed when it was recorded (where the phone was charging) and
+                    // its clues; the home spot is only the fallback for events with no stamp.
+                    val here = Here.get(this)
+                    val outbox = SensorOutbox(sensor, here, onCellUsed = credentials::rememberCell) { onboarding.load()?.cell }
+                    upload = UploadDriver(IngestApi(BuildConfig.API_BASE, UrlConnectionPost), credentials, sensor, outbox)
+                        .also { d -> here.onSettled = { d.nudge() }; d.start() }
                     // Daily anonymous diagnostics, only with the user's opt-in (field-telemetry R1.1).
                     TelemetryDriver(this, IngestApi(BuildConfig.API_BASE, UrlConnectionPost), credentials, sensor, consent).start()
                 }
@@ -183,6 +195,47 @@ class OutageApp : Application() {
                 else api.delete(id, token, (credentials.cells() + placeCells.read()).distinct())
                     .also { ok -> if (ok) { credentials.clear(); placeCells.clear() } }
             }
+        }
+    }
+
+    /**
+     * "Where I charge" and the extra clues (ADR 0063). The recorder hears every sensor event of the process, like the Power
+     * Log, and fixes each event's cell (a location read once at plug-in, turned into a block, or the home spot) and the
+     * Wi-Fi and movement clues of an unplug. Two Settings rows; delete-my-data clears its table and choices.
+     */
+    private fun registerHere() {
+        val prefs = Here.prefs(this)
+        Here.spot = { graph.onboarding.load()?.cell }
+        val previous = Sensor.onCreated
+        Sensor.onCreated = { sensor ->
+            previous(sensor)
+            val here = Here.get(this)
+            sensor.addListener(here::onEvent)
+        }
+        val setWhere: (Boolean) -> Unit = { on ->
+            prefs.wanted = on
+            if (!on) Thread { Here.get(this).forgetSession() }.start()
+            // Restart the sensor service with (or without) the location type; the app is in the foreground now.
+            graph.sensorStarter()
+        }
+        graph.chargePlaceChoice = { wanted -> if (wanted) prefs.asked = true; setWhere(wanted) }
+        graph.settingsValue = { ctx, key ->
+            when (key) {
+                SettingsItems.WHERE_CHARGE -> whereStateRes(readWhereState(ctx, prefs.wanted, prefs.asked))
+                SettingsItems.EXTRA_CLUES -> if (prefs.clues) R.string.here_state_on else R.string.here_state_off
+                else -> null
+            }
+        }
+        graph.features.register(
+            SettingsItems.WHERE_CHARGE,
+            R.string.settings_where_charge,
+            { WhereIChargeScreen({ prefs.wanted }, { prefs.asked }, setWhere) { prefs.asked = true } },
+            null,
+        )
+        graph.features.register(SettingsItems.EXTRA_CLUES, R.string.settings_extra_clues, { ExtraCluesScreen({ prefs.clues }) { prefs.clues = it } }, null)
+        graph.deletes.register("here") {
+            Here.get(this).clearAll()
+            prefs.clear()
         }
     }
 

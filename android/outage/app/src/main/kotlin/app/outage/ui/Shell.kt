@@ -70,6 +70,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
     }
 
     val snackbar = remember { SnackbarHostState() }
+    val settingsCtx = androidx.compose.ui.platform.LocalContext.current
     val spotSavedIn = stringResource(R.string.first_run_spot_saved_in)
     val spotLater = stringResource(R.string.first_run_spot_later)
     val scope = rememberCoroutineScope()
@@ -105,6 +106,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                         scope.launch { snackbar.showSnackbar(message) }
                     },
                     onTryJudge = { shell.go(Route.Feature(FeatureRegistry.JUDGE)) },
+                    chargeChoice = graph.chargePlaceChoice,
                 )
                 Route.Home -> HomeScreen(
                     home, homeScroll, demo = BuildConfig.API_BASE.isBlank(),
@@ -128,6 +130,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                     deleting = shell.deleting,
                     onOpen = { key -> shell.go(Route.Feature(key)) },
                     onDeleteConfirmed = shell::deleteMyData,
+                    valueRes = { key -> graph.settingsValue(settingsCtx, key) },
                 )
                 is Route.Feature -> {
                     val feature = graph.features.get(current.key)

@@ -69,15 +69,15 @@
 
     <!-- About and privacy -->
     <string name="about_what">Outage tells you when power goes and when it comes back, using phones on charge.</string>
-    <string name="privacy_cell">Outage keeps only the area cell of your spot, never your exact location.</string>
+    <string name="privacy_cell">Outage keeps only the block of your spot, and of where you charge if you allow it. Never your exact location.</string>
     <string name="privacy_anonymous">There is no name, phone number or email. Each install has one anonymous ID.</string> <!-- privacy-guard:allow user-facing privacy notice that says no name, phone number or email is collected; not a data field (to confirm with the human) -->
-    <string name="privacy_sensors">Outage does not use the microphone or the motion sensors.</string>
+    <string name="privacy_sensors">Outage never uses the microphone. Right after an unplug it can check for about 12 seconds whether the phone moved, and keeps only \"still\" or \"moved\".</string>
     <string name="privacy_delete">You can delete everything in Settings.</string>
 
     <!-- Onboarding placeholder (debug builds only) -->
     <string name="first_run_title">Your charger is a power sensor</string>
     <string name="first_run_body">Outage notices when your phone stops charging because the power went out. It then tells you when the lights are back, even at night.</string>
-    <string name="first_run_privacy">Pick your local government and ward. No GPS and no location permission: only the area is saved, and you can delete it in Settings.</string>
+    <string name="first_run_privacy">Pick your local government and ward. Only the area is saved, and you can delete it in Settings.</string>
     <string name="first_run_area_title">See power where you live</string>
     <string name="first_run_choose_area">Choose my area</string>
     <string name="first_run_not_now">Not now</string>
@@ -542,4 +542,25 @@
     <string name="now_sensor">This phone</string>
     <string name="now_set_up">Set up</string>
     <string name="settings_delete_footer">Removes this phone\'s data here and on the server.</string>
+    <!-- Where I charge and extra clues (ADR 0063) -->
+    <string name="settings_where_charge">Where I charge</string>
+    <string name="settings_extra_clues">Extra clues</string>
+    <string name="here_optin_title">Count my phone where I charge it</string>
+    <string name="here_optin_body">When you plug in somewhere else, like the office, Outage counts that block instead of home.</string>
+    <string name="here_optin_once">Your location is read once, when you plug in.</string>
+    <string name="here_optin_block">It is turned into a block on this phone, and the exact location is thrown away.</string>
+    <string name="here_optin_never_shared">It is never shared, and you can turn it off in Settings.</string>
+    <string name="here_optin_allow">Allow</string>
+    <string name="here_optin_skip">Just use my home</string>
+    <string name="here_toggle_label">Count my phone where I charge it</string>
+    <string name="here_status_label">Location</string>
+    <string name="here_state_on">On</string>
+    <string name="here_state_approx">Approximate only</string>
+    <string name="here_state_off">Off</string>
+    <string name="here_state_blocked">Blocked in system settings</string>
+    <string name="here_open_settings">Open app settings</string>
+    <string name="here_footer">Read once when you plug in, turned into a block and thrown away. With no reading, or outside Lagos, Outage uses your home.</string>
+    <string name="here_footer_approx">Approximate location is often too rough to pick a block, so Outage may use your home. Allow precise location in app settings for the best count.</string>
+    <string name="clues_toggle_label">Extra clues (Wi-Fi and movement)</string>
+    <string name="clues_footer">When the charger goes off, Outage notes if your Wi-Fi dropped too and if the phone stayed still. Only those words are sent.</string>
 </resources>

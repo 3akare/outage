@@ -16,7 +16,7 @@ if (problems.length) {
   block([
     'privacy-guard: blocked. This write breaks .kiro/steering/privacy.md.',
     ...problems,
-    'Store only the H3 cell (res 8) and an optional postcode prefix. Use the coarse location permission only. No microphone, no accelerometer, no phone numbers or names.',
+    'Store only the H3 cell (res 8) and an optional postcode prefix. Location only in the opt-in charging-cell reader (ADR 0063), never background location. Accelerometer only for the 12 s movement clue. No microphone, no phone numbers or names.',
     'If this is a reviewed false positive, add `privacy-guard:allow <reason>` on that line and ask the human.',
   ]);
 }
