@@ -9,7 +9,7 @@ import {
   evaluate,
   initialState,
   levelFromExplanation,
-  tail,
+  tailReal,
 } from '../src/index.ts';
 import { HOUR, MIN, SEC, T0, armAll, ev, ids, input, P, replugAll } from './helpers/build.ts';
 import { NUM_RUNS } from './helpers/runs.ts';
@@ -157,7 +157,7 @@ describe('D3_explanations_complete', () => {
           all(d);
           const x = d.explanation;
           expect(x.muValue).toBeCloseTo(x.lambdaPerSec * x.n * (x.windowMs / 1000), 12);
-          expect(x.p).toBe(tail(x.k, x.muValue));
+          expect(x.p).toBe(tailReal(x.evidence ?? x.k, x.muValue)); // R18: evidence, when clues moved it
           expect(levelFromExplanation(x)).toBe(d.level);
           if (d.kind === 'RESTORED') {
             const rs = x.restore;
