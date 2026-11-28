@@ -24,6 +24,8 @@ export function explainWindow(w: WindowRec, params: Params): Explanation {
     lambdaPerSec: w.lambdaPerSec,
     muValue: w.mu,
     p: w.p,
+    // R13.3 with R18: the clue-weighted count p came from, only when clues moved it, so old explanations are unchanged.
+    ...(w.evidence !== w.k ? { evidence: w.evidence } : {}),
     windowMs: params.windowMs,
     thresholds: {
       possible: { ...params.possible },

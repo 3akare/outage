@@ -2,11 +2,21 @@
 // The result is a pure function of the retained event set, never of arrival order (P3, P4, P8).
 import { hasOwn, labelFor, T_ARMED, T_BATTERY_FULL, T_DISARMED, T_REPLUG, T_UNPLUG } from './merge.ts';
 import type { Params } from './params.ts';
+import { trustOf } from './trust.ts';
 import { DAY_MS, HOUR_MS, dayStartMs, localDay, localHour } from './time.ts';
 import { type DayBucket, type EngineState, MAX_DELAY_SAMPLES, type OutageLevel } from './types.ts';
 import { classifyWindow, levelRank, type WindowLevel } from './window.ts';
 
-export type Ev = { installId: string; seq: number; type: number; t: number; high: boolean; delay: number | null };
+export type Ev = {
+  installId: string;
+  seq: number;
+  type: number;
+  t: number;
+  high: boolean;
+  delay: number | null;
+  /** Stored clue code (ADR 0064), 0 when none. */
+  clue: number;
+};
 
 type Interval = { start: number; end: number };
 type Open = { start: number; lastSeen: number };
@@ -43,6 +53,8 @@ export type WindowRec = {
   excludedNoisy: number;
   high: number;
   low: number;
+  /** Clue-weighted drop count behind p (ADR 0064); equals k when no counted drop carried a clue. */
+  evidence: number;
 };
 
 export type RestoreRec = {
@@ -75,7 +87,8 @@ export type OutageRec = {
   restore?: RestoreRec;
 };
 
-type Drop = { t: number; rt: Rt; seq: number; high: boolean; outage: OutageRec | null };
+/** `trust`: the drop's clue multiplier (ADR 0064), 1 without a clue. */
+type Drop = { t: number; rt: Rt; seq: number; high: boolean; trust: number; outage: OutageRec | null };
 
 export type SweepResult = {
   rts: Map<string, Rt>;
@@ -112,7 +125,7 @@ export function collectEvents(installs: EngineState['installs']): Ev[] {
   const out: Ev[] = [];
   for (const id of Object.keys(installs)) {
     for (const e of installs[id].events) {
-      out.push({ installId: id, seq: e[0], type: e[1], t: e[2], high: e[3] === 0, delay: e[4] });
+      out.push({ installId: id, seq: e[0], type: e[1], t: e[2], high: e[3] === 0, delay: e[4], clue: e[5] ?? 0 });
     }
   }
   return out.sort(cmpEv);
@@ -433,7 +446,7 @@ export function sweep(state: EngineState, installs: EngineState['installs'], par
 
   function processDrop(r: Rt, ev: Ev, rec: Unplug): void {
     const t = ev.t;
-    const drop: Drop = { t, rt: r, seq: ev.seq, high: ev.high, outage: null };
+    const drop: Drop = { t, rt: r, seq: ev.seq, high: ev.high, trust: trustOf(ev.clue, params), outage: null };
     recent = recent.filter((x) => x.t > t - W);
     recent.push(drop);
     const counted = recent.filter((x) => !(x.outage && x.outage.closedBy !== null));
@@ -455,7 +468,11 @@ export function sweep(state: EngineState, installs: EngineState['installs'], par
       if (seenExcluded.has(x.id)) continue;
       if (x.unplugs.some((u) => u.t > t - W && u.t <= t && !u.human && !u.eligible)) excluded++;
     }
-    const stat = classifyWindow(k, n, lambdaFor(t), params);
+    // R18: each counted install contributes the trust of the drop that counts it (its earliest in the window). Summing
+    // exact 1s keeps evidence === k when no drop has a clue, and the p-value then takes the integer path unchanged.
+    let evidence = 0;
+    for (const x of byInstall.values()) evidence += x.trust;
+    const stat = classifyWindow(k, n, lambdaFor(t), params, evidence);
     let high = 0;
     for (const x of byInstall.values()) if (x.high) high++;
     const win: WindowRec = {
@@ -469,6 +486,7 @@ export function sweep(state: EngineState, installs: EngineState['installs'], par
       excludedNoisy: excluded,
       high,
       low: k - high,
+      evidence: stat.evidence,
     };
     windows.push(win);
 
