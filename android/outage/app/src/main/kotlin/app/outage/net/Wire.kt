@@ -43,6 +43,12 @@ data class WireEvent(
     val refSeq: Long? = null,
     val answer: String? = null,
     val kind: String? = null,
+    /** ADR 0063: UNPLUG and BATTERY_FULL only, `DROPPED` | `STAYED` | `NONE`. */
+    val wifi: String? = null,
+    /** ADR 0063: UNPLUG and BATTERY_FULL only, `STILL` | `MOVED`. */
+    val motion: String? = null,
+    /** ADR 0063: any type, `HERE` | `SPOT`. `cell` is the cell where the phone was charging. */
+    val cellSource: String? = null,
 )
 
 data class EventsRequest(val installId: String, val events: List<WireEvent>)

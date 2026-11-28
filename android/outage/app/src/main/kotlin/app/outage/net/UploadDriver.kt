@@ -19,14 +19,25 @@ class PrefsCredentials(context: Context) : CredentialsProvider {
     override fun installId(): String? = prefs.getString(KEY_ID, null)
     override fun token(): String? = prefs.getString(KEY_TOKEN, null)
     fun save(r: Registration) = prefs.edit().putString(KEY_ID, r.installId).putString(KEY_TOKEN, r.token).apply()
-    fun rememberCell(cell: String) = prefs.edit().putString(KEY_CELLS, cell).apply()
-    fun cells(): List<String> = prefs.getString(KEY_CELLS, null)?.let { listOf(it) } ?: emptyList()
+    /**
+     * Every cell this install has uploaded under, so delete-my-data can name them all (ADR 0063: the cell where the phone
+     * charged can differ from the home spot). Most recent last, at most [MAX_CELLS].
+     */
+    @Synchronized
+    fun rememberCell(cell: String) {
+        val now = cells()
+        if (now.lastOrNull() == cell) return
+        val next = (now - cell + cell).takeLast(MAX_CELLS)
+        prefs.edit().putString(KEY_CELLS, next.joinToString(",")).apply()
+    }
+    fun cells(): List<String> = prefs.getString(KEY_CELLS, null)?.split(',')?.filter { it.isNotBlank() } ?: emptyList()
     fun clear() = prefs.edit().clear().apply()
 
     private companion object {
         const val KEY_ID = "install_id"
         const val KEY_TOKEN = "token"
         const val KEY_CELLS = "uploaded_cell"
+        const val MAX_CELLS = 50
     }
 }
 
@@ -39,12 +50,13 @@ class UploadDriver(
     private val api: IngestApi,
     private val credentials: PrefsCredentials,
     private val sensor: DefaultSensorController,
-    private val cell: () -> String?,
+    /** The Outbox with the per-event cells and clues (ADR 0063). */
+    private val outbox: SensorOutbox,
 ) {
     private val exec = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "uploader").apply { isDaemon = true } }
     private var next: ScheduledFuture<*>? = null
     private val uploader = Uploader(
-        outbox = SensorOutbox(sensor) { cell()?.also { credentials.rememberCell(it) } },
+        outbox = outbox,
         transport = api,
         clock = object : ElapsedClock { override fun elapsedRealtimeMs() = SystemClock.elapsedRealtime() },
         rng = Random.Default,
@@ -55,6 +67,9 @@ class UploadDriver(
         sensor.addListener { e -> if (e.type != EventType.ARMED && e.type != EventType.DISARMED) kick(0) else kick(STATE_CHECK_MS) }
         kick(0)
     }
+
+    /** A held event may be ready (its cell or clues arrived). */
+    fun nudge() = kick(0)
 
     @Synchronized
     private fun kick(delayMs: Long) {
@@ -74,6 +89,8 @@ class UploadDriver(
             }
             val result = uploader.flush()
             result.nextDelayMs?.let { kick(it.coerceAtLeast(0)) }
+            // An unplug waiting for its clues (at most 15 s, ADR 0063): look again when it settles.
+            outbox.holdDelayMs?.let { kick(it + 50) }
         } catch (_: Exception) {
             kick(RETRY_REGISTER_MS)
         }
