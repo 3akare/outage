@@ -183,17 +183,21 @@ class SensorControllerTest {
     }
 
     /**
-     * R12, station-mode R10.2: the manifest asks for no microphone, motion, fine or background location, advertising permission
-     * and no dataSync service. Since ADR 0056 no location permission at all: the spot is picked by LGA and ward.
+     * R12, station-mode R10.2: the manifest asks for no microphone, background location, activity recognition, body sensors,
+     * advertising permission and no dataSync service. The spot is picked by LGA and ward (ADR 0056); location is only the
+     * opt-in charging cell (ADR 0063).
      */
     @Test
     fun R12_manifest_privacy_check() {
         val m = File("src/main/AndroidManifest.xml").readText()
-        for (bad in listOf("RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION", "ACCESS_COARSE_LOCATION",
-            "BODY_SENSORS", "ACTIVITY_RECOGNITION", "HIGH_SAMPLING_RATE_SENSORS", "AD_ID", "READ_PHONE_STATE", "dataSync")) {
+        for (bad in listOf("RECORD_AUDIO", "ACCESS_BACKGROUND_LOCATION", "BODY_SENSORS", "ACTIVITY_RECOGNITION",
+            "HIGH_SAMPLING_RATE_SENSORS", "AD_ID", "READ_PHONE_STATE", "dataSync")) {
             assertFalse("manifest must not contain $bad", m.contains(bad))
         }
-        assertTrue(m.contains("android:foregroundServiceType=\"specialUse\""))
+        // ADR 0063 allows exactly fine and coarse location (opt-in, read once at plug-in) and the service's location type.
+        val perms = Regex("""uses-permission android:name="android\.permission\.(\w+)"""").findAll(m).map { it.groupValues[1] }
+        assertEquals(setOf("ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "FOREGROUND_SERVICE_LOCATION"), perms.filter { "LOCATION" in it }.toSet())
+        assertTrue(m.contains("android:foregroundServiceType=\"specialUse|location\""))
         assertTrue(m.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"))
     }
 }

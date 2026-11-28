@@ -29,6 +29,7 @@ import app.outage.R
 class SensorService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var registered = false
+    private var notification: Notification? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(ctx: Context, intent: Intent) {
@@ -66,11 +67,10 @@ class SensorService : Service() {
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.sensor_notification_stop), stop).build())
             .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, n)
-        }
+        notification = n
+        goForeground(n)
+        // ADR 0063: the Wi-Fi drop clue. Only connection times, in memory; a normal permission.
+        app.outage.here.WifiWatch.start(this)
         if (!registered) {
             val filter = IntentFilter().apply { addAction(Intent.ACTION_POWER_CONNECTED); addAction(Intent.ACTION_POWER_DISCONNECTED) }
             // System broadcasts; NOT_EXPORTED keeps other apps out.
@@ -91,7 +91,48 @@ class SensorService : Service() {
             Thread { Sensor.get(this).stop() }.start()
             return START_NOT_STICKY
         }
+        // ADR 0063: every start from the app (it is in the foreground then) brings the service type in line with the
+        // person's choice: add the location type after they allowed it, or after a restart from the background left it
+        // out (on Android 11 to 13 that restart does not throw, it just reads no location, so this runs every time).
+        val n = notification
+        if (n != null && (app.outage.here.Here.wantsServiceLocation(this) || app.outage.here.Here.serviceHasLocation)) {
+            runCatching { goForeground(n) }
+        }
         return START_STICKY
+    }
+
+    /**
+     * Starts (or updates) the foreground service. `specialUse` always (API 34+); `location` too when the person opted in to
+     * "Where I charge" and a location permission is granted (ADR 0063), so the one fix at plug-in can be read while the app
+     * is in the background, without background location. Android 14+ refuses the location type unless the app may use
+     * location right now (started from the foreground); a start from boot or a sticky restart then throws
+     * `SecurityException`, and the service runs as `specialUse` only (the session falls back to the home spot) until the
+     * app is next opened.
+     * https://developer.android.com/develop/background-work/services/fgs/service-types#location
+     * https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start#wiu-restrictions
+     */
+    private fun goForeground(n: Notification) {
+        val wantLocation = runCatching { app.outage.here.Here.wantsServiceLocation(this) }.getOrDefault(false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val base = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+            if (wantLocation) {
+                try {
+                    startForeground(NOTIFICATION_ID, n, base or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                    app.outage.here.Here.serviceHasLocation = true
+                    return
+                } catch (e: SecurityException) {
+                    // Not allowed to use location from here: fall through to specialUse only.
+                } catch (e: IllegalArgumentException) {
+                    // A type the manifest does not declare (should not happen): same fallback.
+                }
+            }
+            startForeground(NOTIFICATION_ID, n, base)
+            app.outage.here.Here.serviceHasLocation = false
+        } else {
+            // API 26 to 28 have no service types; a foreground service may read location while it runs.
+            startForeground(NOTIFICATION_ID, n)
+            app.outage.here.Here.serviceHasLocation = wantLocation
+        }
     }
 
     /** API 35. `specialUse` has no time limit today; if one is ever applied, stop cleanly and record it (station-mode R6.4). */
@@ -102,6 +143,8 @@ class SensorService : Service() {
 
     override fun onDestroy() {
         main.removeCallbacks(heartbeat)
+        app.outage.here.WifiWatch.stop(this)
+        app.outage.here.Here.serviceHasLocation = false
         if (registered) runCatching { unregisterReceiver(receiver) }
         registered = false
         Sensor.get(this).setReceiverActive(false)

@@ -28,16 +28,25 @@ class MaterialShellTest {
         assertTrue(firstRun.contains("PlacePicker("))
         // "Not now" exists, so the area question never blocks the first look.
         assertTrue(firstRun.contains("R.string.first_run_not_now"))
+        // ADR 0063: location is asked only behind the "Where I charge" card, never cold, and only fine plus coarse.
+        assertTrue(firstRun.contains("ChargePlaceOptIn"))
+        val cardAsks = Regex("""Manifest\.permission\.(\w+)""").findAll(ui("ChargePlaceScreens.kt")).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"), cardAsks)
     }
 
     @Test
-    fun MD4_no_location_is_read_anywhere() {
+    fun MD4_location_is_read_only_by_the_charging_cell_reader() {
         val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
-        assertFalse(manifest.contains("LOCATION\""))
-        val sources = Res.kotlinDir("").walkTopDown().filter { it.extension == "kt" }.map { it.readText() }.joinToString("\n")
-        for (bad in listOf("LocationManager", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "FusedLocation", "getLastKnownLocation")) {
-            assertFalse(bad, sources.contains(bad))
+        assertFalse(manifest.contains("ACCESS_BACKGROUND_LOCATION"))
+        // ADR 0063: only here/ talks to LocationManager or the accelerometer; the sensor package stays free of place.
+        val files = Res.kotlinDir("").walkTopDown().filter { it.extension == "kt" }.toList()
+        for (bad in listOf("LocationManager", "getLastKnownLocation", "TYPE_ACCELEROMETER")) {
+            val users = files.filter { it.readText().contains(bad) }.map { it.parentFile.name + "/" + it.name }
+            assertTrue("$bad used outside here/: $users", users.all { it.startsWith("here/") })
         }
+        // No Play services location (no new dependency, ADR 0012), and nothing about location in the sensor package.
+        assertTrue(files.none { it.readText().contains("FusedLocation") })
+        assertTrue(files.filter { it.parentFile.name == "sensor" }.none { it.readText().contains("LocationManager") })
         // The spot is saved as the cell and "Ward, LGA" only: no postcode reaches the store.
         val app = Res.kotlinDir("OutageApp.kt").readText().substringAfter("private fun saveSpot(").substringBefore("\n    }\n")
         assertTrue(app.contains("flow.changeSpot(pick.cell, pick.areaName, null)"))
