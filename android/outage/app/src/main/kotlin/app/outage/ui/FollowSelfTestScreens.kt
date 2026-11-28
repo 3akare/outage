@@ -100,6 +100,7 @@ private fun resultText(r: FollowResult): Int = when (r) {
     FollowResult.NO_SPOT -> R.string.follow_need_spot
     FollowResult.RETRY -> R.string.follow_retry
     FollowResult.REJECTED -> R.string.follow_rejected
+    FollowResult.LIMIT -> R.string.follow_limit
 }
 
 /**

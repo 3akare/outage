@@ -60,7 +60,7 @@ type Params = {
 ```
 
 ### 3.1 Trust (R18, ADR 0064)
-`trust: { still: 1.25, moved: 0.8, wifiDropped: 1.5, wifiStayed: 1, wifiNone: 1, floor: 0.8, ceiling: 1.5 }`. Validated: `still`, `wifiDropped` in [1, 2]; `moved`, `wifiStayed`, `wifiNone` in [0.5, 1]; `floor` in [0.5, 1]; `ceiling` in [1, 2]. A drop's trust is clamp(motion x wifi, floor, ceiling), `trustOf` in `src/trust.ts`. The window's `evidence` is the sum of the trust of each counted install's drop (the earliest in the window); `classifyWindow(k, n, lambda, params, evidence)` takes p = `tailReal(evidence, mu)`, which is `tail(k, mu)` itself when `evidence === k` (always without clues). Level gates use the integer k. Stored events gain an optional sixth element, the clue code (wifi + 4 x motion, see `types.ts`), only on an `UNPLUG` that had a clue; `STATE_VERSION` stays 1. `W` stays 90 s (ADR 0064 section 3: late JobScheduler plug reports).
+`params.trust` (defaults and ranges in `src/params.ts`). A drop's trust is clamp(motion x wifi, floor, ceiling) (`src/trust.ts`). A window's `evidence` sums the trust of each counted install's earliest drop; p = `tailReal(evidence, mu)`, equal to `tail(k, mu)` when there are no clues. Level gates use the integer k. A clue is stored as an optional sixth tuple element on `UNPLUG`; `STATE_VERSION` stays 1. `W` stays 90 s.
 
 ## 4. Algorithm (reference sweep)
 

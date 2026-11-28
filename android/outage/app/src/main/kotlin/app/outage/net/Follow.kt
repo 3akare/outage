@@ -62,6 +62,9 @@ object FollowJson {
 enum class FollowResult {
     OK,
 
+    /** HTTP 409 `follow_limit`: this install already follows the most cells allowed (5, ADR 0064). */
+    LIMIT,
+
     /** No Firebase config in this build (ADR 0036). Light Alarm is not affected. */
     NO_PUSH,
 
@@ -92,6 +95,7 @@ class FollowApi(private val base: String, private val http: HttpPost) {
         val (code, _) = http.post(url(path), body, token) ?: return FollowResult.RETRY
         return when {
             code in 200..299 -> FollowResult.OK
+            code == 409 -> FollowResult.LIMIT
             code == 429 || code >= 500 -> FollowResult.RETRY
             else -> FollowResult.REJECTED
         }

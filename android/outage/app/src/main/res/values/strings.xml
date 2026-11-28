@@ -323,6 +323,7 @@
     <string name="follow_no_server">This is a demo build with no server, so there are no alerts.</string>
     <string name="follow_not_registered">Not registered yet. Keep Outage open and charging for a minute, then try again.</string>
     <string name="follow_retry">Could not reach the server. Try again later.</string>
+    <string name="follow_limit">Alerts are on for 5 places, the most for one phone. Turn alerts off for one first.</string>
     <string name="follow_rejected">The server did not accept this. Try again later.</string>
     <string name="follow_working">Working</string>
 
