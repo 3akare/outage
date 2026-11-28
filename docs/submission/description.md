@@ -27,7 +27,7 @@ When the grid fails, every phone that is charging nearby stops charging in the s
 The detection engine (`core/detection/`) asks: how many phones in this area stopped charging within a short window, compared with how often that happens by luck? Three phones agreeing makes an area public. It is plain TypeScript with no I/O, so it is easy to test. It has 12 properties tested with fast-check (`docs/traceability.md`).
 
 ### Privacy
-No exact location, no phone number, no name. The phone sends a hexagon id, an alias and event times, plus, after an unplug, whether Wi-Fi dropped and whether the phone moved (one word each). The home spot is picked with no location read; the opt-in "Where I charge" reads location once at plug-in and keeps only the hexagon (ADR 0063). "Delete my data" removes the phone's data on the phone and on the server (`.kiro/steering/privacy.md`).
+No exact location, no phone number, no name. The phone sends a hexagon id, a random anonymous install ID and event times, plus, after an unplug, whether Wi-Fi dropped and whether the phone moved (one word each). The home spot is picked with no location read; the opt-in "Where I charge" reads location once at plug-in and keeps only the hexagon (ADR 0063). "Delete my data" removes the phone's data on the phone and on the server (`.kiro/steering/privacy.md`).
 
 ### Built with Kiro
 Specs, steering, hooks, custom agents, MCP, a Kiro Power, skills and property tests. Details with file paths: `docs/submission/how-kiro-was-used.md`.
