@@ -40,6 +40,8 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/` (`SensorCoreTes
 | R11 | I9 | `I9_write_behind_state` | 7 | test written (`web/test/core.test.ts`) |
 | R7, R8, R12.1 | - | `web/test/integration.test.ts` (Workers runtime) | 8 | test written |
 | R12, R13 | - | `web/test/delete.test.ts` | 9 | test written |
+| R1.6 (ADR 0064) | I8 | clue and cell-source fixtures, `I8_strict_schema` enum cases, `events-clue-rejects.json` | - | passing (`core/shared/test/clues.test.ts`) |
+| R1.6, R1.7 (ADR 0064) | - | clues forwarded, `cellSource` dropped, unknown value `BAD_FIELD`, `movesInRequest`, removal sent to the older parent | - | passing (`web/test/area-moves-clues.test.ts`) |
 | R2, R9, R12 | I7 | `I1_register_parses_install_id_and_token`, `I7_events_ok_retry_and_auth_header`, `I7_sensor_outbox_adds_cell_and_waits_without_one`, `I7_uploader_drains_sensor_end_to_end`, `R12_delete_refuses_malformed_ids` (`android/outage/app/src/test/kotlin/app/outage/net/IngestApiTest.kt`) | 10 | passing |
 
 ## station-mode
@@ -80,6 +82,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R3.5, R4.3, R8 | D4 | `D4_labels` | 7 | planned |
 | R16 | D5 | `D5_settle_equivalence` | 14 | planned |
 | R12.3 | D6 | `D6_push_once` | 13 | planned |
+| R18 (ADR 0064) | - | `R18_clues_absent_is_old_behaviour`, `R18_still_or_dropped_can_only_raise_confidence`, `R18_moved_can_only_lower_weight_never_eligibility`, `R18_clues_never_lift_k`, `R18_worked_example`, `R18_explanation_recomputes`, `R18_tailReal_*`, `R18 P3 P4 with clues` | 19 | passing (`core/detection/test/trust.test.ts`) |
 
 ## area-cells
 
@@ -97,6 +100,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R3.2, R5 | A10 | `A10_move_closes_old_cell` | 3 | test written (`web/test/area-members.test.ts`) |
 | R12 | A11 | `A11_delete_removes_install` | 9 | test written (`web/test/area-reducer.test.ts`) |
 | R11 | A12 | `A12_deferred_evaluation_equivalence` | 9 | test written (`web/test/area-reducer.test.ts`) |
+| R3, R5.1, R5.3, R5.4 (ADR 0064) | A10 | `A10_move_closes_old_cell` (commute, mid-session cell change, one cell open at a time), REPLUG after a move, cross-parent removal with seq | - | passing (`web/test/area-moves-clues.test.ts`) |
 
 ## alerts-and-light-alarm
 
@@ -114,6 +118,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R1.4, R3 | L10 | `L10_replay_equivalence` | 3 | test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmPolicyTest.kt`) |
 | R1.2, R9 | L11 | `L11_channel_config` | 4 | test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmAdaptersTest.kt`) |
 | R5, R6.1, R6.2, R7, R9 | L13 | `FollowTest` (request shape against the shared schema, quiet window wrap) | 8 | test written (`android/outage/app/src/test/kotlin/app/outage/net/FollowTest.kt`) |
+| R6.10, R10.2 (ADR 0064) | - | several follows per install, cap 5 (409 `follow_limit`), delete with several cells clears every shard | - | passing (`web/test/follows-many.test.ts`, `alerts-sql.test.ts`) |
 | all | L14 | `simulated_outage_push_plan` | 9 | done (`tools/sim/test/push-plan.test.ts`) |
 | R6.6, R10.5 | L12 | `L12_string_pack` | 2, 6 | server texts tested in `web/test/alerts-planner.test.ts`; Android test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmStringPackTest.kt`) |
 

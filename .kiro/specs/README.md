@@ -39,6 +39,7 @@ Bugfix Specs (`bugfix-YYYYMMDD-<slug>`) are added by the daily field run and by 
 | No prompt or alarm in Station mode | `alerts-and-light-alarm` | `station-mode` R2.6 |
 | `beginSelfTest`, `PlugObserver`, `setDemoSession` | `onboarding`, `demo-mode` | `sensor-android` module API |
 | Public index actor | `web-and-area-pages` | `area-cells` publisher |
+| Phone clues `wifi`, `motion`, `cellSource`; moving phones across cells and parents; 5 follows per install (ADR 0064) | product owner order 2026-11-28 | `event-ingest` R1.6, R1.7; `detection-engine` R18; `area-cells` R5.3, R5.4; `alerts-and-light-alarm` R6.10 |
 
 ## What needs the human
 
