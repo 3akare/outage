@@ -38,6 +38,9 @@ class ShellGraph(context: Context) {
     /** Set by the spot feature: saves the cell and "Ward, LGA" picked in first run (ADR 0056). False when it was not saved. */
     var saveSpot: (PlacePick) -> Boolean = { false }
 
+    /** Set by the places feature: saved places beyond Home, their power and alerts (ADR 0063). */
+    var myPlaces: app.outage.places.MyPlacesHub? = null
+
     /** Set when the build has a Worker address: asks the Worker for the spot's state (real mode only). */
     var areaSync: AreaStatusSync? = null
 

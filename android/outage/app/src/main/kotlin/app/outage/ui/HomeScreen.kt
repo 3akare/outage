@@ -24,6 +24,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.outage.R
+import app.outage.places.MyPlacesHub
+import app.outage.places.PlacePreset
+import app.outage.places.SavedPlace
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import app.outage.sensor.SensorKind
 import app.outage.shell.AgeLabel
 import app.outage.shell.HomeUiState
@@ -46,6 +51,10 @@ fun HomeScreen(
     onOpenMap: () -> Unit,
     spotName: () -> String? = { null },
     demo: Boolean = false,
+    myPlaces: MyPlacesHub? = null,
+    onOpenPlace: (SavedPlace) -> Unit = {},
+    onAddPlace: (PlacePreset?) -> Unit = {},
+    onEditPlaces: () -> Unit = {},
 ) {
     val realState by vm.state.collectAsStateWithLifecycle()
     // Demo mode: the Now tab answers for the simulated place chosen here or on the Map tab, following the replay.
@@ -60,6 +69,8 @@ fun HomeScreen(
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 vm.refresh()
+                // The saved places' power comes from the same map data as the Map tab (ADR 0063).
+                myPlaces?.let { hub -> launch(Dispatchers.IO) { hub.refresh() } }
                 delay(REFRESH_MS)
             }
         }
@@ -69,7 +80,11 @@ fun HomeScreen(
     val name = remember(state, simulatedNow, sim.name) { if (simulatedNow) sim.name else spotName() }
     DayPage(scroll = scroll) {
         LargeTitle(name ?: stringResource(R.string.nav_now), supporting = stringResource(if (name != null) R.string.now_your_spot else R.string.now_no_spot), top = 20.dp)
-        HomeContent(state, onOpenAlarm, onOpenSetup, onOpenMap, hasSpot = name != null, afterHero = if (demo) ({ DemoNowControls(simVm, sim) }) else null)
+        // Home is required first: the places group shows once the spot is chosen (ADR 0063).
+        val places: (@Composable () -> Unit)? = if (myPlaces != null && name != null && !simulatedNow) {
+            { NowPlaces(myPlaces, onOpenPlace, onAddPlace, onEditPlaces) }
+        } else null
+        HomeContent(state, onOpenAlarm, onOpenSetup, onOpenMap, hasSpot = name != null, afterHero = if (demo) ({ DemoNowControls(simVm, sim) }) else null, places = places)
     }
 }
 
@@ -81,9 +96,11 @@ fun HomeContent(
     onOpenMap: () -> Unit,
     hasSpot: Boolean = state.area != null,
     afterHero: (@Composable () -> Unit)? = null,
+    places: (@Composable () -> Unit)? = null,
 ) {
     StatusHero(state)
     afterHero?.invoke()
+    places?.invoke()
 
     // Steps that used to block first run wait here until done, and go once they are (ADR 0026).
     // A chosen Lagos ward spot is enough; the area status may still be loading (ADR 0056).

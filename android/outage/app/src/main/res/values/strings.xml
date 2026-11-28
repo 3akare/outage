@@ -50,7 +50,7 @@
     <string name="sensor_toggle_label">Detect power cuts on this phone</string>
     <string name="battery_allow_button">Allow Outage to run in the background</string>
     <string name="settings_battery">Battery setup</string>
-    <string name="settings_followed_area">Your spot and alerts</string>
+    <string name="settings_followed_area">Your places and alerts</string>
     <string name="settings_language">Language</string>
     <string name="settings_delete">Delete my data</string>
     <string name="settings_about">About and privacy</string>
@@ -60,7 +60,7 @@
 
     <!-- Delete my data -->
     <string name="delete_title">Delete my data?</string>
-    <string name="delete_body">This removes everything Outage keeps on this phone: your setup, your area, your power log and your alarms. It also asks the server to delete what it holds for this install. You cannot undo this.</string>
+    <string name="delete_body">This removes everything Outage keeps on this phone: your setup, your places, your power log and your alarms. It also asks the server to delete what it holds for this install. You cannot undo this.</string>
     <string name="delete_confirm">Delete</string>
     <string name="delete_cancel">Cancel</string>
     <string name="delete_done">Deleted</string>
@@ -327,7 +327,7 @@
     <string name="follow_working">Working</string>
 
     <!-- Spot -->
-    <string name="spot_title">Your spot</string>
+    <string name="spot_title">Your places</string>
     <string name="spot_none">No spot chosen yet.</string>
     <string name="spot_current_unnamed">Your spot is chosen.</string>
     <string name="spot_current_label">Your local government and ward</string>
@@ -335,6 +335,61 @@
     <string name="spot_change">Change my spot</string>
     <string name="spot_privacy">Chosen by local government and ward. Outage never reads your location; only the area hexagon is saved.</string>
     <string name="spot_repick">Your spot is from the old area map. Choose it again so it matches your ward.</string>
+
+    <!-- My places (ADR 0063): Home plus up to four more neighbourhood hexagons -->
+    <string name="places_home">Home</string>
+    <string name="places_home_header">Home</string>
+    <string name="places_home_sub">Your spot. This phone counts here.</string>
+    <string name="places_change_home">Change home</string>
+    <string name="places_others_header">Other places · %1$d of %2$d</string>
+    <string name="places_none_yet">No other places yet.</string>
+    <string name="places_add">Add a place</string>
+    <string name="places_add_body">Work, school, your parents\' house</string>
+    <string name="places_full">You have saved %1$d places, the most there is room for. Remove one to add another.</string>
+    <string name="places_privacy">Each place is saved as its area hexagon and name only, on this phone. Your phone counts for Home only.</string>
+    <string name="places_alerts_footer">A bell that is on sends you an alert when power goes off or comes back there. It uses the same choices as Home.</string>
+    <string name="places_alerts_blocked">Alerts for places need push, which this build does not have. Their power still shows here.</string>
+    <string name="places_bell_on">Alerts on for %1$s. Tap to turn off.</string>
+    <string name="places_bell_off">Alerts off for %1$s. Tap to turn on.</string>
+    <string name="places_preset_work">Work</string>
+    <string name="places_preset_parents">Parents</string>
+    <string name="places_preset_school">School</string>
+    <string name="places_preset_shop">Shop</string>
+    <string name="places_label_title">What\'s this place?</string>
+    <string name="places_label_body">Pick a name or type your own. Only you see it.</string>
+    <string name="places_label_custom">Or give it a name</string>
+    <string name="places_label_hint">For example, Gym or Aunty Bisi</string>
+    <string name="places_label_count">%1$d/%2$d</string>
+    <string name="places_save">Save place</string>
+    <string name="places_save_name">Save name</string>
+    <string name="places_saved">%1$s saved. You\'ll see its power on Now.</string>
+    <string name="places_duplicate_home">That area is already your home.</string>
+    <string name="places_duplicate">That area is already saved as %1$s.</string>
+    <string name="places_bad_label">Type a name of 1 to 24 letters.</string>
+    <string name="places_edit_name">Name</string>
+    <string name="places_edit_place">Area</string>
+    <string name="places_edit_alerts">Alerts for this place</string>
+    <string name="places_remove">Remove place</string>
+    <string name="places_removed">%1$s removed</string>
+    <string name="places_undo">Undo</string>
+    <string name="places_edit">Edit</string>
+    <string name="places_group_now">Your places</string>
+    <string name="places_open_map">Show %1$s on the map</string>
+    <string name="places_state_on">On</string>
+    <string name="places_state_maybe">Maybe out</string>
+    <string name="places_state_out">Out</string>
+    <string name="places_state_back">Back</string>
+    <string name="places_state_no_data">No data yet</string>
+    <string name="places_state_checking">Checking</string>
+    <string name="places_since">Since %1$s</string>
+    <string name="places_no_data_sub">Under 3 phones here</string>
+    <string name="places_nudge_title">Add another place?</string>
+    <string name="places_nudge_body">Add your office or your parents\' place to see if they have light.</string>
+    <string name="places_nudge_other">Other</string>
+    <string name="places_nudge_skip">Not now</string>
+    <string name="places_row_desc">%1$s, %2$s: %3$s</string>
+    <string name="map_your_places">Your places</string>
+    <string name="map_place_home">Home</string>
 
     <!-- Place picker (ADR 0056): local government, ward, hexagon -->
     <string name="place_step_lga">Local government</string>
