@@ -77,6 +77,35 @@ object HexGeoJson {
         return sb.append("]}}]}").toString()
     }
 
+    const val PROP_LABEL = "label"
+
+    /**
+     * Saved places (ADR 0063): for each (label, ring) a Polygon Feature (the hexagon's outline) and a Point Feature at its
+     * middle, both carrying [PROP_LABEL], so one source feeds the outline layer and the name layer.
+     */
+    fun places(items: List<Pair<String, List<LatLng>>>): String {
+        val sb = StringBuilder("{\"type\":\"FeatureCollection\",\"features\":[")
+        var first = true
+        for ((label, ring) in items) {
+            if (ring.size < 3) continue
+            val closed = if (ring.first() == ring.last()) ring else ring + ring.first()
+            if (!first) sb.append(',')
+            first = false
+            sb.append("{\"type\":\"Feature\",\"properties\":{").append(quote(PROP_LABEL)).append(':').append(quote(label))
+            sb.append("},\"geometry\":{\"type\":\"Polygon\",\"coordinates\":[[")
+            closed.forEachIndexed { i, p ->
+                if (i > 0) sb.append(',')
+                sb.append('[').append(num(p.lng)).append(',').append(num(p.lat)).append(']')
+            }
+            sb.append("]]}},")
+            val lat = ring.sumOf { it.lat } / ring.size
+            val lng = ring.sumOf { it.lng } / ring.size
+            sb.append("{\"type\":\"Feature\",\"properties\":{").append(quote(PROP_LABEL)).append(':').append(quote(label))
+            sb.append("},\"geometry\":{\"type\":\"Point\",\"coordinates\":[").append(num(lng)).append(',').append(num(lat)).append("]}}")
+        }
+        return sb.append("]}").toString()
+    }
+
     /** One Point Feature at [at] (the spot marker), or an empty collection when there is no spot. */
     fun point(at: LatLng?): String =
         if (at == null) "{\"type\":\"FeatureCollection\",\"features\":[]}"

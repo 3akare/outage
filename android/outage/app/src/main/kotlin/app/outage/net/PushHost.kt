@@ -72,9 +72,48 @@ class PushHost private constructor(private val ctx: Context) {
         }
     }
 
-    /** A refreshed token (R8, ADR 0035): sent again for the followed cell, if any. */
+    /** Cells of saved places whose bell is on (My places, ADR 0063). Set by the app; read on the push thread. */
+    @Volatile var placeCells: () -> List<String> = { emptyList() }
+
+    /** A refreshed token (R8, ADR 0035): sent again for the followed cell, if any, and for each followed saved place. */
     fun onNewToken(token: String) {
-        io.execute { store.read()?.let { send(it, token) } }
+        io.execute {
+            val home = store.read()
+            home?.let { send(it, token) }
+            placeCells().filter { it != home?.cell }.forEach { send(placePrefs(it), token) }
+        }
+    }
+
+    /** Why a follow cannot work on this build at all, or null when it can (ADR 0036). */
+    fun blocked(): FollowResult? = when {
+        !isAvailable() -> FollowResult.NO_PUSH
+        api == null -> FollowResult.NO_SERVER
+        else -> null
+    }
+
+    /**
+     * Follows a saved place's cell (ADR 0063). Unlike [follow] it leaves the Home follow choice alone and does not change
+     * the cell the delete call remembers; the places list its own cells for delete-my-data. The kinds and quiet hours are
+     * Home's when set, so one choice covers every place.
+     */
+    fun followPlace(cell: String, done: (FollowResult) -> Unit) {
+        io.execute { done(register(placePrefs(cell), remember = false)) }
+    }
+
+    fun unfollowPlace(cell: String, done: (FollowResult) -> Unit) {
+        io.execute {
+            val id = credentials.installId()
+            val token = credentials.token()
+            val body = if (id != null) FollowJson.unfollow(id, cell) else null
+            val a = api
+            done(if (body == null || token == null || a == null) FollowResult.OK else a.unfollow(body, token))
+        }
+    }
+
+    private fun placePrefs(cell: String): FollowPrefs {
+        val home = store.read()
+        val kinds = home?.kinds?.takeIf { it.isNotEmpty() } ?: setOf(PushKind.CONFIRMED, PushKind.RESTORED)
+        return FollowPrefs(cell, kinds, home?.quiet)
     }
 
     /** Delete-my-data, phone side. The server rows go with `POST /v1/delete`, which lists the cell (ADR 0035). */
@@ -83,7 +122,7 @@ class PushHost private constructor(private val ctx: Context) {
         if (isAvailable()) runCatching { FirebaseMessaging.getInstance().deleteToken() }
     }
 
-    private fun register(p: FollowPrefs): FollowResult {
+    private fun register(p: FollowPrefs, remember: Boolean = true): FollowResult {
         if (!isAvailable()) return FollowResult.NO_PUSH
         if (api == null) return FollowResult.NO_SERVER
         if (credentials.installId() == null || credentials.token() == null) return FollowResult.NOT_REGISTERED
@@ -94,7 +133,7 @@ class PushHost private constructor(private val ctx: Context) {
             return FollowResult.RETRY
         }
         // The delete call reads this cell to reach the right server rows.
-        credentials.rememberCell(p.cell)
+        if (remember) credentials.rememberCell(p.cell)
         return send(p, token)
     }
 
