@@ -34,16 +34,23 @@ export interface SyntheticDisarm {
   eventTimeMs: number; // the new event's time
   reason: 'MOVED';
 }
-/** Ask the old parent's actor to forget the install (R5.3). Carries only the install ID, the old cell and the time. */
+/**
+ * Ask the old parent's actor to forget the install (R5.3). Carries only the install ID, the old cell, the time and,
+ * when known, the seq of the newer event (ADR 0064), which the old actor uses for its synthetic MOVED disarm: no scope
+ * there has seen that seq, because the event itself went to the new parent.
+ */
 export interface RemovalRequest {
   installId: string;
   oldCell: string;
   timeMs: number;
+  seq?: number;
 }
 export interface MemberStep {
   members: Members;
   synthetic: SyntheticDisarm | null;
   removal: RemovalRequest | null;
+  /** The cell the install left when this event moved it (ADR 0064), else null. */
+  movedFrom: string | null;
 }
 
 export type ParentOf = (cell: string) => string;
@@ -67,11 +74,11 @@ export function applyMemberEvent(members: Members, ev: MemberEvent, parentOf: Pa
   const prev = members.get(ev.installId);
   if (!prev) {
     next.set(ev.installId, fresh(ev));
-    return { members: next, synthetic: null, removal: null };
+    return { members: next, synthetic: null, removal: null, movedFrom: null };
   }
   if (prev.cell !== ev.cell) {
     const wins = ev.eventTimeMs > prev.lastEventMs || (ev.eventTimeMs === prev.lastEventMs && ev.cell > prev.cell);
-    if (!wins) return { members, synthetic: null, removal: null };
+    if (!wins) return { members, synthetic: null, removal: null, movedFrom: null };
     next.set(ev.installId, fresh(ev));
     const synthetic: SyntheticDisarm | null = prev.armed
       ? { installId: ev.installId, cell: prev.cell, eventTimeMs: ev.eventTimeMs, reason: 'MOVED' }
@@ -79,7 +86,7 @@ export function applyMemberEvent(members: Members, ev: MemberEvent, parentOf: Pa
     const removal: RemovalRequest | null =
       parentOf(prev.cell) !== parentOf(ev.cell) ? { installId: ev.installId, oldCell: prev.cell, timeMs: ev.eventTimeMs } : null;
     // The old interval ended no later than the move; it still counts as recently armed in the old cell's history only.
-    return { members: next, synthetic, removal };
+    return { members: next, synthetic, removal, movedFrom: prev.cell };
   }
   // Same cell.
   let m: Member = { ...prev, weight: ev.weight, lastEventMs: Math.max(prev.lastEventMs, ev.eventTimeMs) };
@@ -97,7 +104,7 @@ export function applyMemberEvent(members: Members, ev: MemberEvent, parentOf: Pa
     }
   }
   next.set(ev.installId, m);
-  return { members: next, synthetic: null, removal: null };
+  return { members: next, synthetic: null, removal: null, movedFrom: null };
 }
 
 /** Drop installs silent for 7 days (R3.3). */
@@ -107,10 +114,15 @@ export function expireMembers(members: Members, nowMs: number): Members {
   return next.size === members.size ? members : next;
 }
 
+/** Whether a removal request applies: the install is still recorded in `oldCell` and its last event is not newer. */
+export function removalApplies(members: Members, req: RemovalRequest): boolean {
+  const m = members.get(req.installId);
+  return !!m && m.cell === req.oldCell && m.lastEventMs <= req.timeMs;
+}
+
 /** The old actor's handling of a removal request: drop the install only if it is still recorded in `oldCell` and older. */
 export function applyRemoval(members: Members, req: RemovalRequest): Members {
-  const m = members.get(req.installId);
-  if (!m || m.cell !== req.oldCell || m.lastEventMs > req.timeMs) return members;
+  if (!removalApplies(members, req)) return members;
   const next = new Map(members);
   next.delete(req.installId);
   return next;

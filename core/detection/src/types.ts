@@ -26,8 +26,15 @@ export type {
 
 export const STATE_VERSION = 1;
 
-/** Compact stored event: [seq, typeCode, timeMs, confidenceCode (0 HIGH, 1 LOW), schedulingDelayMs|null]. */
-export type StoredEvent = [seq: number, type: number, timeMs: number, conf: number, delayMs: number | null];
+/**
+ * Compact stored event: [seq, typeCode, timeMs, confidenceCode (0 HIGH, 1 LOW), schedulingDelayMs|null, clue?].
+ * `clue` (ADR 0064) is present only on an UNPLUG that carried a phone clue: wifiCode + 4 x motionCode, with wifi
+ * 0 none given, 1 DROPPED, 2 STAYED, 3 NONE and motion 0 none given, 1 STILL, 2 MOVED. A state saved before clues has
+ * five-element tuples and reads unchanged, so STATE_VERSION stays 1.
+ */
+export type StoredEvent =
+  | [seq: number, type: number, timeMs: number, conf: number, delayMs: number | null]
+  | [seq: number, type: number, timeMs: number, conf: number, delayMs: number | null, clue: number];
 /** Stored label: [unplugSeq, answerCode (0 YES, 1 NO)]. */
 export type StoredLabel = [unplugSeq: number, answer: number];
 

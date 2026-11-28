@@ -61,7 +61,8 @@ It runs the detection engine (`detection-engine`) once per scope. It does not co
 ### R5 Moving installs
 1. WHEN an install's event arrives in a different cell than its previous event, THE area actor SHALL close its armed interval in the old cell with a synthetic internal `DISARMED` at the new event's time, reason `MOVED`.
 2. THE synthetic event SHALL NOT be stored as an uploaded event and SHALL NOT appear in any report.
-3. IF the new cell is in a different parent, THEN THE area actor SHALL ask the old parent's actor to remove the membership. The request SHALL carry only the install ID, the old cell and the time.
+3. IF the new cell is in a different parent, THEN THE area actor SHALL ask the old parent's actor to remove the membership. The request SHALL carry only the install ID, the old cell and the time. AMENDED 2026-11-28 (ADR 0064): it MAY also carry the seq of the newer event; the old actor then closes the armed interval in its scopes with a synthetic `DISARMED` of that seq. The Worker sends this request for a move it sees inside one upload (event-ingest R1.7), since the new parent's actor does not know the old cell.
+4. ADDED 2026-11-28 (ADR 0064): `cell` is where the phone was charging, so a phone that charges at home and then at work moves between cells. A `REPLUG` that moved an install SHALL be fed as `ARMED` (not restore evidence) to every scope that also holds the cell it left.
 
 ### R6 Linking
 **User story:** As a sparse cell on a shared feeder, I want to borrow my neighbors' sensors.

@@ -20,16 +20,35 @@ export function validEventArb(installId = INSTALL): fc.Arbitrary<WireEvent> {
     cell: cellArb,
     timeQuality: fc.constant('OK' as const),
   };
+  const cellSource = fc.constantFrom('HERE', 'SPOT' as const);
   const plain = fc.record(
     {
       ...base,
-      type: fc.constantFrom('ARMED', 'UNPLUG', 'BATTERY_FULL', 'REPLUG', 'DISARMED' as const),
+      type: fc.constantFrom('ARMED', 'REPLUG', 'DISARMED' as const),
       confidence: fc.constantFrom('HIGH', 'LOW' as const),
       stopReason: shortId,
       reason: shortId,
       schedulingDelayMs: fc.option(fc.nat({ max: 100_000 }), { nil: null }),
       batteryPct: fc.integer({ min: 0, max: 100 }),
       plugType: shortId,
+      cellSource,
+    },
+    { requiredKeys: ['installId', 'seq', 'type', 'elapsedMs', 'cell', 'confidence', 'timeQuality'] },
+  ) as fc.Arbitrary<WireEvent>;
+  // UNPLUG and BATTERY_FULL may also carry the phone clues (ADR 0064).
+  const withClues = fc.record(
+    {
+      ...base,
+      type: fc.constantFrom('UNPLUG', 'BATTERY_FULL' as const),
+      confidence: fc.constantFrom('HIGH', 'LOW' as const),
+      stopReason: shortId,
+      reason: shortId,
+      schedulingDelayMs: fc.option(fc.nat({ max: 100_000 }), { nil: null }),
+      batteryPct: fc.integer({ min: 0, max: 100 }),
+      plugType: shortId,
+      cellSource,
+      wifi: fc.constantFrom('DROPPED', 'STAYED', 'NONE' as const),
+      motion: fc.constantFrom('STILL', 'MOVED' as const),
     },
     { requiredKeys: ['installId', 'seq', 'type', 'elapsedMs', 'cell', 'confidence', 'timeQuality'] },
   ) as fc.Arbitrary<WireEvent>;
@@ -39,6 +58,7 @@ export function validEventArb(installId = INSTALL): fc.Arbitrary<WireEvent> {
     confidence: fc.constant('HIGH' as const),
     refSeq: fc.nat({ max: 1_000_000 }),
     answer: fc.constantFrom('YES', 'NO' as const),
-  }) as fc.Arbitrary<WireEvent>;
-  return fc.oneof(plain, label);
+    cellSource,
+  }, { requiredKeys: ['installId', 'seq', 'type', 'elapsedMs', 'cell', 'confidence', 'timeQuality', 'refSeq', 'answer'] }) as fc.Arbitrary<WireEvent>;
+  return fc.oneof(plain, withClues, label);
 }

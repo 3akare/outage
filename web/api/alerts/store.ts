@@ -66,6 +66,13 @@ export class SqlAlertsStore implements AlertsStore {
       }));
   }
 
+  followedCells(installId: string): string[] {
+    return this.sql
+      .exec<{ cell: string }>('SELECT cell FROM subscription WHERE install_id = ?', installId)
+      .toArray()
+      .map((r) => r.cell);
+  }
+
   removeSubscriptionRows(installId: string, cell: string): number {
     return (
       this.run('DELETE FROM subscription WHERE install_id = ? AND cell = ?', installId, cell) +

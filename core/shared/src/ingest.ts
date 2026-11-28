@@ -17,6 +17,23 @@ export const EVENT_TYPES = ['ARMED', 'UNPLUG', 'BATTERY_FULL', 'REPLUG', 'DISARM
 export type EventType = (typeof EVENT_TYPES)[number];
 export type StateType = (typeof STATE_TYPES)[number];
 
+/**
+ * Phone clues (ADR 0063 phone side, ADR 0064 Worker side). Optional on UNPLUG and BATTERY_FULL only. They never block an
+ * event: the engine uses them as a small, capped trust adjustment of a drop (detection-engine R18).
+ * `wifi`: what the phone's Wi-Fi did when the charger stopped. DROPPED = the connection went with the power (extra proof),
+ * STAYED = it stayed up, NONE = the phone was not on Wi-Fi. `motion`: STILL = the phone did not move around the unplug,
+ * MOVED = it did (a hand probably pulled the plug).
+ */
+export const WIFI_CLUES = ['DROPPED', 'STAYED', 'NONE'] as const;
+export const MOTION_CLUES = ['STILL', 'MOVED'] as const;
+export type WifiClue = (typeof WIFI_CLUES)[number];
+export type MotionClue = (typeof MOTION_CLUES)[number];
+/** Where `cell` came from: HERE = the phone's location this charging session, SPOT = the user's chosen home spot. */
+export const CELL_SOURCES = ['HERE', 'SPOT'] as const;
+export type CellSource = (typeof CELL_SOURCES)[number];
+/** Event types that may carry `wifi` and `motion`. */
+export const CLUE_TYPES = ['UNPLUG', 'BATTERY_FULL'] as const;
+
 export type RejectCode =
   | 'UNKNOWN_FIELD'
   | 'BAD_CELL'
@@ -58,6 +75,12 @@ export interface BaseWireEvent {
   schedulingDelayMs?: number | null;
   batteryPct?: number;
   plugType?: string;
+  /** UNPLUG and BATTERY_FULL only. */
+  wifi?: WifiClue;
+  /** UNPLUG and BATTERY_FULL only. */
+  motion?: MotionClue;
+  /** `cell` is where the phone was charging, so it can change between events of one install (a phone that charges at home, then at work). */
+  cellSource?: CellSource;
 }
 
 /** alerts-and-light-alarm design section 4: the user's answer to "did the power go out?", tied to an UNPLUG by seq. */
@@ -71,6 +94,7 @@ export interface LabelWireEvent {
   timeQuality: 'OK';
   refSeq: number;
   answer: 'YES' | 'NO';
+  cellSource?: CellSource;
 }
 
 /** power-log R7.4: the user's "Power is out" tap. Only kind OUT is uploaded; "Power is back" stays on the phone (R7.3). */
@@ -83,6 +107,7 @@ export interface ReportWireEvent {
   confidence: 'HIGH';
   timeQuality: 'OK';
   kind: 'OUT';
+  cellSource?: CellSource;
 }
 
 export type WireEvent = BaseWireEvent | LabelWireEvent | ReportWireEvent;
@@ -116,10 +141,11 @@ const MAX_LEGACY_PAIR_IDS = 25;
 const isLegacyPairId = (v: unknown): boolean => typeof v === 'string' && LEGACY_PAIR_ID.test(v);
 
 const BASE_REQUIRED = ['installId', 'seq', 'type', 'elapsedMs', 'cell', 'confidence', 'timeQuality'] as const;
-const BASE_OPTIONAL = ['stopReason', 'reason', 'schedulingDelayMs', 'batteryPct', 'plugType'] as const;
+const BASE_OPTIONAL = ['stopReason', 'reason', 'schedulingDelayMs', 'batteryPct', 'plugType', 'cellSource'] as const;
 const BASE_FIELDS: ReadonlySet<string> = new Set([...BASE_REQUIRED, ...BASE_OPTIONAL]);
-const LABEL_FIELDS: ReadonlySet<string> = new Set([...BASE_REQUIRED, 'refSeq', 'answer']);
-const REPORT_FIELDS: ReadonlySet<string> = new Set([...BASE_REQUIRED, 'kind']);
+const CLUE_FIELDS: ReadonlySet<string> = new Set([...BASE_FIELDS, 'wifi', 'motion']);
+const LABEL_FIELDS: ReadonlySet<string> = new Set([...BASE_REQUIRED, 'refSeq', 'answer', 'cellSource']);
+const REPORT_FIELDS: ReadonlySet<string> = new Set([...BASE_REQUIRED, 'kind', 'cellSource']);
 
 /** 128-bit id as 26 lowercase base32 characters. */
 export const INSTALL_ID_PATTERN = /^[a-z2-7]{26}$/;
@@ -141,6 +167,18 @@ function nonNegInt(value: unknown): value is number {
 export type ValidatedEvent = { ok: true; event: WireEvent } | { ok: false; code: RejectCode };
 const rej = (code: RejectCode): ValidatedEvent => ({ ok: false, code });
 
+const oneOf = <T extends string>(allowed: readonly T[], v: unknown): v is T =>
+  typeof v === 'string' && (allowed as readonly string[]).includes(v);
+const isClueType = (type: string): boolean => (CLUE_TYPES as readonly string[]).includes(type);
+
+/** Copy an optional enum field when present. False when present with a value outside the enum (BAD_FIELD). */
+function copyEnum<T extends string>(raw: Record<string, unknown>, key: string, allowed: readonly T[], out: Record<string, unknown>): boolean {
+  if (!Object.hasOwn(raw, key)) return true;
+  if (!oneOf(allowed, raw[key])) return false;
+  out[key] = raw[key];
+  return true;
+}
+
 /**
  * Validate one event. `requestInstallId` is the install the token proved; an event for any other install is BAD_FIELD.
  * Check order: simulated marker, type, unknown fields, shape, timeQuality, elapsedMs, cell, the rest.
@@ -150,7 +188,8 @@ export function validateEvent(raw: unknown, requestInstallId: string, maxElapsed
   if (Object.hasOwn(raw, 'simulated')) return rej('SIMULATED_REJECTED'); // R10.1, property P9
   const type = raw.type;
   if (typeof type !== 'string' || !(EVENT_TYPES as readonly string[]).includes(type)) return rej('BAD_FIELD');
-  const allowed = type === 'LABEL' ? LABEL_FIELDS : type === 'REPORT' ? REPORT_FIELDS : BASE_FIELDS;
+  const allowed =
+    type === 'LABEL' ? LABEL_FIELDS : type === 'REPORT' ? REPORT_FIELDS : isClueType(type) ? CLUE_FIELDS : BASE_FIELDS;
   for (const key of Object.keys(raw)) if (!allowed.has(key)) return rej('UNKNOWN_FIELD'); // R1.2
   for (const key of BASE_REQUIRED) if (!Object.hasOwn(raw, key)) return rej('BAD_FIELD');
 
@@ -169,38 +208,36 @@ export function validateEvent(raw: unknown, requestInstallId: string, maxElapsed
     if (raw.confidence !== 'HIGH') return rej('BAD_FIELD');
     if (!nonNegInt(raw.refSeq)) return rej('BAD_FIELD');
     if (raw.answer !== 'YES' && raw.answer !== 'NO') return rej('BAD_FIELD');
-    return {
-      ok: true,
-      event: {
-        installId: requestInstallId,
-        seq: raw.seq,
-        type: 'LABEL',
-        elapsedMs: elapsed,
-        cell: raw.cell,
-        confidence: 'HIGH',
-        timeQuality: 'OK',
-        refSeq: raw.refSeq,
-        answer: raw.answer,
-      },
+    const event: LabelWireEvent = {
+      installId: requestInstallId,
+      seq: raw.seq,
+      type: 'LABEL',
+      elapsedMs: elapsed,
+      cell: raw.cell,
+      confidence: 'HIGH',
+      timeQuality: 'OK',
+      refSeq: raw.refSeq,
+      answer: raw.answer,
     };
+    if (!copyEnum(raw, 'cellSource', CELL_SOURCES, event as unknown as Record<string, unknown>)) return rej('BAD_FIELD');
+    return { ok: true, event };
   }
 
   if (type === 'REPORT') {
     if (raw.confidence !== 'HIGH') return rej('BAD_FIELD');
     if (raw.kind !== 'OUT') return rej('BAD_FIELD');
-    return {
-      ok: true,
-      event: {
-        installId: requestInstallId,
-        seq: raw.seq,
-        type: 'REPORT',
-        elapsedMs: elapsed,
-        cell: raw.cell,
-        confidence: 'HIGH',
-        timeQuality: 'OK',
-        kind: 'OUT',
-      },
+    const event: ReportWireEvent = {
+      installId: requestInstallId,
+      seq: raw.seq,
+      type: 'REPORT',
+      elapsedMs: elapsed,
+      cell: raw.cell,
+      confidence: 'HIGH',
+      timeQuality: 'OK',
+      kind: 'OUT',
     };
+    if (!copyEnum(raw, 'cellSource', CELL_SOURCES, event as unknown as Record<string, unknown>)) return rej('BAD_FIELD');
+    return { ok: true, event };
   }
 
   const event: BaseWireEvent = {
@@ -228,6 +265,12 @@ export function validateEvent(raw: unknown, requestInstallId: string, maxElapsed
     if (!nonNegInt(v) || v > 100) return rej('BAD_FIELD');
     event.batteryPct = v;
   }
+  // Clues and cell source: exact enums. Unknown keys were already rejected, so `wifi`/`motion` reach here only on
+  // UNPLUG and BATTERY_FULL. An unknown value is BAD_FIELD; an absent field leaves the event as old clients send it.
+  const out = event as unknown as Record<string, unknown>;
+  if (!copyEnum(raw, 'wifi', WIFI_CLUES, out)) return rej('BAD_FIELD');
+  if (!copyEnum(raw, 'motion', MOTION_CLUES, out)) return rej('BAD_FIELD');
+  if (!copyEnum(raw, 'cellSource', CELL_SOURCES, out)) return rej('BAD_FIELD');
   return { ok: true, event };
 }
 

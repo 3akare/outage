@@ -13,6 +13,20 @@ export type Params = {
   pushMaxAgeMs: number;
   staleArmedMs: number;
   horizonMs: number;
+  /**
+   * Phone-clue trust (ADR 0064, R18): per-drop evidence multipliers used only inside the window p-value. The combined
+   * multiplier of a drop is clamp(motion x wifi, floor, ceiling). k, n, eligibility and the minimum k of each level never
+   * use it, so clues cannot make a single phone (or two) confirm, and cannot make an eligible drop ineligible.
+   */
+  trust: {
+    still: number;
+    moved: number;
+    wifiDropped: number;
+    wifiStayed: number;
+    wifiNone: number;
+    floor: number;
+    ceiling: number;
+  };
   /** Local-time offset from UTC in ms, set per city (Lagos = +3_600_000). Never read from the environment (R4.6). */
   localOffsetMs: number;
 };
@@ -29,6 +43,7 @@ export const DEFAULT_PARAMS: Params = {
   pushMaxAgeMs: 600_000,
   staleArmedMs: 604_800_000,
   horizonMs: 648_000_000,
+  trust: { still: 1.25, moved: 0.8, wifiDropped: 1.5, wifiStayed: 1, wifiNone: 1, floor: 0.8, ceiling: 1.5 },
   localOffsetMs: 3_600_000,
 };
 
@@ -82,6 +97,17 @@ export function validateParams(p: Params): string[] {
     isPosFinite(p.horizonMs) && p.horizonMs >= p.unknownEndMs,
     'horizonMs must be >= unknownEndMs so no open outage is settled',
   );
+  const tr = p.trust;
+  const within = (x: unknown, lo: number, hi: number): boolean => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
+  // The adjustment stays small: never more than x2 or below x0.5 per drop. Positive clues can only raise a drop's
+  // evidence and negative ones only lower it, so a clue never works against its own meaning.
+  need(within(tr?.floor, 0.5, 1), 'trust.floor must be in [0.5, 1]');
+  need(within(tr?.ceiling, 1, 2), 'trust.ceiling must be in [1, 2]');
+  need(within(tr?.still, 1, 2), 'trust.still must be in [1, 2]');
+  need(within(tr?.wifiDropped, 1, 2), 'trust.wifiDropped must be in [1, 2]');
+  need(within(tr?.moved, 0.5, 1), 'trust.moved must be in [0.5, 1]');
+  need(within(tr?.wifiStayed, 0.5, 1), 'trust.wifiStayed must be in [0.5, 1]');
+  need(within(tr?.wifiNone, 0.5, 1), 'trust.wifiNone must be in [0.5, 1]');
   need(typeof p.localOffsetMs === 'number' && Number.isInteger(p.localOffsetMs), 'localOffsetMs must be an integer');
   return out;
 }
