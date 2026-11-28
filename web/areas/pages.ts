@@ -249,10 +249,11 @@ export function renderPrivacyPage(input: { site: Site }): Rendered {
   const body =
     '<main><h1>Privacy</h1><h2>What Outage collects</h2><ul class="list"><li>One anonymous install ID per install.</li>' +
     '<li>When the phone starts and stops charging, with the time.</li>' +
-    '<li>A small area code for the place you set (an H3 cell about 0.7 km across), and optionally the start of your postcode.</li></ul>' +
+    '<li>A small area code (an H3 cell about 0.7 km across) for the place you charge: your home spot, picked by local government and ward, or, if you turn on "Where I charge", the block where you plugged in.</li>' +
+    '<li>Two optional clues when charging stops: whether Wi-Fi dropped at the same moment (dropped, stayed or not on Wi-Fi), and whether the phone moved in the next few seconds (still or moved). You can turn them off in Settings.</li></ul>' +
     '<h2>The street map</h2><p>The map on the landing page and in the app in the browser is drawn from OpenFreeMap (tiles.openfreemap.org), which serves OpenStreetMap data. Your browser asks it for map pictures of the area you look at, so it sees your IP address, as any website does. Outage sends it nothing else. The Android app does the same for its map.</p>' +
-    '<h2>What Outage never collects</h2><ul class="list"><li>Your exact location. The phone reads it once to pick the area code, then discards it.</li>' +
-    '<li>Who you are: no name, no contact details, no advertising ID.</li><li>Microphone or motion sensor data.</li></ul>' +
+    '<h2>What Outage never collects</h2><ul class="list"><li>Your exact location. With "Where I charge" on, the phone reads it once when you plug in, turns it into the area code and throws it away. It never reads it in the background.</li>' +
+    '<li>Who you are: no name, no contact details, no advertising ID.</li><li>Microphone data, Wi-Fi names or movement readings: the clues are one word each, worked out on the phone.</li></ul>' +
     '<h2>What is public</h2><ul class="list"><li>The power status of an area, only when 3 or more phones are there.</li>' +
     '<li>Never where one phone is, and never a number below 3.</li></ul>' +
     '<h2>This website</h2><p>It sets no cookies, loads nothing from other sites and has no analytics.</p>' +
