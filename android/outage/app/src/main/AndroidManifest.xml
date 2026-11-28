@@ -11,7 +11,7 @@
     <!-- Sensor (sensor-android, station-mode, ADR 0032). Normal permissions, no prompt. The persisted backup job and the
          restart after reboot need RECEIVE_BOOT_COMPLETED; the receiver service is a specialUse foreground service.
          https://developer.android.com/develop/background-work/services/fgs/service-types#special-use
-         No microphone, motion sensor or location permission, ever (privacy.md, R12). -->
+         No microphone, no background location, no activity recognition or body sensors, ever (privacy.md, R12). -->
     <!-- Normal permission. Lets the battery setup screen show the one-tap exemption prompt. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -24,6 +24,16 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- "Where I charge" (ADR 0063), opt-in from a card in first run or Settings, never a cold prompt. Location is read
+         once when the phone starts charging, turned into the H3 res-8 block on the phone and thrown away. The sensor
+         service then also has the location type, so that one read works while the app is in the background without
+         the background location permission. The person may pick approximate only.
+         https://developer.android.com/develop/sensors-and-location/location/permissions
+         https://developer.android.com/develop/background-work/services/fgs/service-types#location
+         The accelerometer (movement clue, about 12 s after an unplug) needs no permission. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" /> <!-- privacy-guard:allow ADR 0063: read once at plug-in, reduced to the res-8 cell on the phone -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
 
     <application
         android:name=".OutageApp"
@@ -50,10 +60,10 @@
         <service
             android:name=".sensor.SensorService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse|location">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Power-cut sensor: listens for the charger being plugged in or out so the app can tell the user when grid power goes off and comes back." />
+                android:value="Power-cut sensor: listens for the charger being plugged in or out so the app can tell the user when grid power goes off and comes back. If the user opts in, it reads the location once when charging starts to count the right neighbourhood block." />
         </service>
 
         <!-- Explicit and not exported: only this app's own notification actions reach it (Android 14 rule). -->
