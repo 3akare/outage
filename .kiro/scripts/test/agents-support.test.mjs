@@ -25,6 +25,7 @@ const GOOD_PARAMS = `export const params = {
   pushMaxAgeMs: 600_000,
   staleArmedMs: 604_800_000,
   horizonMs: 648_000_000,
+  trust: { still: 1.25, moved: 0.8, wifiDropped: 1.5, wifiStayed: 1, wifiNone: 1, floor: 0.8, ceiling: 1.5 },
 };`;
 
 test('num: evaluates the numeric forms used in params.ts and nothing else', () => {
