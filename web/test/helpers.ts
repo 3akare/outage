@@ -151,7 +151,7 @@ export function makeWorld(cfg: Tunables = ROOMY, secret: string | null = SECRET)
     alerts: {
       async follow(parent, request) {
         if (world.failParents.has(parent)) throw new Error('actor down');
-        new AlertsCore(alertsOf(parent)).follow(request, world.now);
+        return new AlertsCore(alertsOf(parent)).follow(request, world.now);
       },
       async unfollow(parent, installId, cell) {
         new AlertsCore(alertsOf(parent)).unfollow(installId, cell);
