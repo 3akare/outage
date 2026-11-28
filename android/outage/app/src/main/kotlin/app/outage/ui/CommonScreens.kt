@@ -113,8 +113,9 @@ private fun AboutLine(icon: Int, color: androidx.compose.ui.graphics.Color, text
 /**
  * First run (ADR 0050, ADR 0054, ADR 0056): one welcome screen. The street map of Lagos sits in a rounded card at the top;
  * under it the promise, one privacy line and the actions. "Choose my area" records consent and opens [PlacePicker]: local
- * government, ward, and the hexagon for a large ward. No location is read and no location permission exists. Then the
- * phone asks for notifications where it needs to. "Not now" skips the area. Either way the app opens on Now. [finish]
+ * government, ward, and the hexagon for a large ward. Picking the spot reads no location. After the pick, the opt-in
+ * "Where I charge" card (ADR 0063) may ask for location, read only once at each plug-in. Then the phone asks for
+ * notifications where it needs to. "Not now" skips the area. Either way the app opens on Now. [finish]
  * records consent; [save] stores the picked cell and its name; [onDone] gets the saved "Ward, LGA", or null when skipped.
  */
 @Composable
