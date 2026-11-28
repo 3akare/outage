@@ -99,10 +99,30 @@ val LocalMapBottomInset = compositionLocalOf { 0.dp }
  * and the LGA boundaries are drawn as a thin dashed line. Saved places ([myPlaces], ADR 0065) are outlined with their name,
  * come first in the search, and a place tapped on Now opens here on its hexagon.
  */
+/**
+ * What the Map tab keeps while the person is on another tab, for the life of the process: the last loaded map (so the tab
+ * opens on it at once instead of "Loading" over all of Lagos) and the camera (so a zoomed-in view stays zoomed in). The
+ * opening flight from all of Lagos down to the spot runs once per spot, not on every visit. Data only, no views or context.
+ */
+internal object MapSession {
+    @Volatile var result: MapResult? = null
+    @Volatile var nowMs: Long = 0L
+    @Volatile var camera: SavedCamera? = null
+    /** The spot the opening flight last ran for ("none" without a spot); a new spot flies again. */
+    @Volatile var introFor: String? = null
+
+    /** True when the opening flight should run: first visit, or the spot changed since it last ran. */
+    fun playIntro(introKey: String): Boolean = camera == null || introFor != introKey
+
+    /** Delete my data, or a test: forget everything. */
+    fun clear() { result = null; nowMs = 0L; camera = null; introFor = null }
+}
+
 @Composable
 fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () -> String? = { null }, myPlaces: MyPlacesHub? = null) {
-    var result by remember { mutableStateOf<MapResult?>(null) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Start from what the tab showed last time, then refresh in the background (MapSession).
+    var result by remember { mutableStateOf(MapSession.result) }
+    var nowMs by remember { mutableLongStateOf(if (MapSession.result != null) MapSession.nowMs else System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -115,8 +135,9 @@ fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () 
                     val own = if (r.load.map.simulated && raw != null) DemoAreaMap.PREFIX + raw else raw
                     if (own != null && (!r.load.map.simulated || r.load.map.cell(own) != null)) MapResult.Loaded(r.load.copy(spotCellId = own)) else r
                 } else r
-                if (withSpot is MapResult.Loaded || result == null) result = withSpot
+                if (withSpot is MapResult.Loaded || result == null) { result = withSpot; MapSession.result = withSpot }
                 nowMs = System.currentTimeMillis()
+                MapSession.nowMs = nowMs
                 delay(REFRESH_MS)
             }
         }
@@ -257,6 +278,10 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?,
     val showCity: (Int) -> Unit = { ms -> fitLagos(controller, geo, density, with(density) { barsHeight.roundToPx() }, with(density) { inset.roundToPx() }, ms) }
     // Open over all of Lagos, then fly down to the spot once the street map is in, like "my location" in a maps app.
     LaunchedEffect(spotLL, geo != null) {
+        // Back from another tab: the camera opened where the person left it (MapSession), so do not fly again.
+        val introKey = spotLL?.let { "${it.lat},${it.lng}" } ?: "none"
+        if (!MapSession.playIntro(introKey)) return@LaunchedEffect
+        if (geo != null) MapSession.introFor = introKey
         showCity(0)
         controller.awaitReady()
         // A place opened from Now flies there instead (below).
@@ -326,6 +351,7 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?,
             modifier = Modifier.fillMaxSize(), top = barsHeight, bottom = inset,
             description = stringResource(R.string.map_summary, total, out, possible),
             outlines = outlines, grid = grid, places = placeOutlines,
+            startCamera = MapSession.camera, onCamera = { MapSession.camera = it },
             onTap = { id -> areaPick = null; selectedId = id },
         )
         if (map.simulated && !listView && query.isBlank() && selectedId == null && !simState.chosen) {

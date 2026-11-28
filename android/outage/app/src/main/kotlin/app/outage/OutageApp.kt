@@ -360,7 +360,7 @@ class OutageApp : Application() {
         val source = AreaMapSources.choose(BuildConfig.API_BASE, cache, demoData = { PlacesAssets.demoData(this) }) { url -> withContext(Dispatchers.IO) { MapHttp.get(url) } }
         mapSource = source
         graph.features.register(FeatureRegistry.AREA, R.string.nav_home, { MapScreen(source, followed, spotCell = { graph.onboarding.load()?.cell }, myPlaces = graph.myPlaces) }, null)
-        graph.deletes.register("map_cache") { cache.clear() }
+        graph.deletes.register("map_cache") { cache.clear(); app.outage.ui.MapSession.clear() }
         // Now shows the Worker's state for the user's own cell (real builds only; a demo build has no Worker address).
         if (BuildConfig.API_BASE.isNotBlank()) {
             graph.areaSync = AreaStatusSync(
