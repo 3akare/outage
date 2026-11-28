@@ -27,6 +27,12 @@ data class PendingEvent(
     val answer: String? = null,
     /** REPORT only: `OUT` (power-log R7.4). */
     val kind: String? = null,
+    /** UNPLUG and BATTERY_FULL only (ADR 0063): `DROPPED`, `STAYED` or `NONE`. Absent when unknown. */
+    val wifi: String? = null,
+    /** UNPLUG and BATTERY_FULL only (ADR 0063): `STILL` or `MOVED`. Absent when unknown. */
+    val motion: String? = null,
+    /** Any type (ADR 0063): `HERE` (a fix this charging session) or `SPOT` (the home spot). Absent when unknown. */
+    val cellSource: String? = null,
 ) {
     /** Simulated events and reboot-crossing (`LOST`) events are never uploaded (R9.7, R4.3). */
     val uploadable: Boolean get() = !simulated && timeQuality == "OK"
