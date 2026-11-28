@@ -17,6 +17,9 @@ export class MemAlertsStore implements AlertsStore {
   subscriptionsForCell(cell: string) {
     return [...this.subs.values()].filter((s) => s.cell === cell);
   }
+  followedCells(installId: string) {
+    return [...this.subs.values()].filter((s) => s.installId === installId).map((s) => s.cell);
+  }
   removeSubscriptionRows(installId: string, cell: string) {
     let n = this.subs.delete(`${installId}|${cell}`) ? 1 : 0;
     for (const [k, m] of this.queue)

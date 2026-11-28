@@ -86,3 +86,19 @@ describe('L7_token_hygiene_and_delete (SQL)', () => {
     expect(store.nextDueMs()).toBeNull();
   });
 });
+
+describe('ADR 0064 several follows per install (SQL)', () => {
+  it('followedCells lists every cell of the install, the cap holds, and delete clears all of them', async () => {
+    const { cellToChildren, cellToParent } = await import('h3-js');
+    const cells = cellToChildren(cellToParent(CELL, 7), 8);
+    const store = new SqlAlertsStore(shim());
+    const core = new AlertsCore(store);
+    const results = cells.map((c) => core.follow(follow(ID, c), NOW));
+    expect(results).toEqual(['following', 'following', 'following', 'following', 'following', 'limit', 'limit']);
+    expect(store.followedCells(ID).sort()).toEqual(cells.slice(0, 5).sort());
+    expect(core.follow(follow(ID, cells[2]), NOW + 1)).toBe('following'); // replace at the cap
+    expect(store.followedCells('aaaaaaaaaaaaaaaaaaaaaaaaaa')).toEqual([]);
+    core.deleteInstall(ID);
+    expect(store.followedCells(ID)).toEqual([]);
+  });
+});

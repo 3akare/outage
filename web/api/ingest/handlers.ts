@@ -6,6 +6,7 @@ import {
   type EventResult,
   type EventsResponse,
   type FollowRequest,
+  type FollowResult,
   type DeviceDay,
   type FieldDump,
   HEARTBEAT_ON_BATTERY,
@@ -35,7 +36,8 @@ export interface AreaGateway {
 }
 /** Subscriptions live in the area actor of the followed cell's res-7 parent (alerts-and-light-alarm design 5.1). */
 export interface AlertsGateway {
-  follow(parent: string, request: FollowRequest): Promise<void>;
+  /** 'limit' when the install already follows MAX_FOLLOWS_PER_INSTALL other cells in that actor (ADR 0064). */
+  follow(parent: string, request: FollowRequest): Promise<FollowResult>;
   unfollow(parent: string, installId: string, cell: string): Promise<void>;
 }
 export interface RegistryGateway {
@@ -323,7 +325,9 @@ async function follow(req: Request, deps: Deps): Promise<Response> {
   if (!(await authorized(req, r.installId, deps, true))) return fail(401, 'unauthorized');
   const verdict = deps.followLimiter.allow(r.installId, deps.now());
   if (!verdict.ok) return fail(429, 'rate_limited', retryHeader(verdict.retryAfterMs));
-  await deps.alerts.follow(res7Parent(r.cell), r); // following before coverage is allowed; pushes still need a public status
+  // Following before coverage is allowed; pushes still need a public status.
+  const result = await deps.alerts.follow(res7Parent(r.cell), r);
+  if (result === 'limit') return fail(409, 'follow_limit'); // permanent until the phone unfollows a place
   return json(200, { following: true });
 }
 

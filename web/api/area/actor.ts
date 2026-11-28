@@ -4,7 +4,7 @@
 // ctx.id.name (the parent this actor was addressed by): https://developers.cloudflare.com/durable-objects/api/id/#name
 // blockConcurrencyWhile in the constructor: https://developers.cloudflare.com/durable-objects/api/state/#blockconcurrencywhile
 import { DurableObject } from 'cloudflare:workers';
-import { childrenOf, type FollowRequest, isParent, neighborsOf, parentOf } from '@outage/shared';
+import { childrenOf, type FollowRequest, type FollowResult, isParent, neighborsOf, parentOf } from '@outage/shared';
 import { AlertsCore } from '../alerts/core.ts';
 import { FcmClient } from '../alerts/fcm.ts';
 import { toAreaPushes } from '../alerts/hook.ts';
@@ -74,10 +74,11 @@ export class AreaActor extends DurableObject<Env> {
   }
 
   /** Follow a cell, or replace the row for this install and cell (token refresh). The Worker has validated and authenticated it. */
-  async follow(request: FollowRequest): Promise<void> {
+  async follow(request: FollowRequest): Promise<FollowResult> {
     const now = Date.now();
-    this.alerts.follow(request, now);
+    const result = this.alerts.follow(request, now); // ADR 0064: at most MAX_FOLLOWS_PER_INSTALL cells per install here
     await this.schedule(now);
+    return result;
   }
 
   async unfollow(installId: string, cell: string): Promise<void> {
