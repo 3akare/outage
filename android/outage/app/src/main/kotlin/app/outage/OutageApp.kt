@@ -27,8 +27,19 @@ import app.outage.ui.AlarmSettingsScreen
 import app.outage.ui.FollowSection
 import app.outage.ui.PermissionsScreen
 import app.outage.ui.SelfTestScreen
-import app.outage.ui.SpotScreen
 import app.outage.ui.SpotState
+import app.outage.map.AreaMapSource
+import app.outage.places.MyPlacesController
+import app.outage.places.MyPlacesHub
+import app.outage.places.PlacePreset
+import app.outage.places.PlaceStatusLoader
+import app.outage.places.PrefsMyPlacesBox
+import app.outage.places.PrefsPlacesDeleteCells
+import app.outage.places.PushPlaceFollowClient
+import app.outage.ui.AddPlaceFlow
+import app.outage.ui.MyPlacesScreen
+import app.outage.ui.PLACES_KEY
+import app.outage.ui.addPlaceKey
 import app.outage.net.PrefsCredentials
 import app.outage.net.UploadDriver
 import app.outage.net.UrlConnectionPost
@@ -76,6 +87,7 @@ class OutageApp : Application() {
     }
 
     private lateinit var logStore: LogStore
+    private lateinit var mapSource: AreaMapSource
 
     /**
      * Power Log (spec power-log): the log database, sensor events into the log, the Power Log screen.
@@ -162,11 +174,14 @@ class OutageApp : Application() {
         graph.alarmState = { app.outage.alarm.AlarmHost.get(this).state() }
         if (BuildConfig.API_BASE.isNotBlank()) {
             val api = IngestApi(BuildConfig.API_BASE, UrlConnectionPost)
+            // Saved places may hold follows in other areas (ADR 0063); their cells are listed so those rows go too.
+            val placeCells = PrefsPlacesDeleteCells(this)
             graph.deletes.registerServer {
                 val id = credentials.installId()
                 val token = credentials.token()
-                if (id == null || token == null) true
-                else api.delete(id, token, credentials.cells()).also { ok -> if (ok) credentials.clear() }
+                if (id == null || token == null) true.also { placeCells.clear() }
+                else api.delete(id, token, (credentials.cells() + placeCells.read()).distinct())
+                    .also { ok -> if (ok) { credentials.clear(); placeCells.clear() } }
             }
         }
     }
@@ -209,16 +224,18 @@ class OutageApp : Application() {
         graph.features.register(FeatureRegistry.ALARM, R.string.alarm_title, alarmScreen, null)
         graph.features.register("notifications", R.string.settings_notifications, { PermissionsScreen() }, null)
         graph.features.register("self_test", R.string.settings_self_test, { SelfTestScreen() }, null)
+        val places = registerMyPlaces(push)
         graph.features.register(
-            "followed_area",
+            PLACES_KEY,
             R.string.settings_followed_area,
             {
-                SpotScreen(
+                MyPlacesScreen(
                     current = {
                         val r = graph.onboarding.load()
                         SpotState(r?.cell, r?.areaName, SpotUpgrade.needsRepick(r, PlacesAssets.cachedPlaces()))
                     },
-                    save = { pick -> saveSpot(push, pick) },
+                    saveHome = { pick -> saveSpot(push, pick) },
+                    controller = places.controller,
                     below = { spot -> FollowSection(spot) },
                 )
             },
@@ -238,12 +255,43 @@ class OutageApp : Application() {
     }
 
     /**
+     * My places (ADR 0063): Home plus up to four more cells, each with its own alerts, saved in `my_places`. Their power is
+     * read from the same map source as the Map tab. The add flow is a feature screen so Now can open it with a quick label.
+     */
+    private fun registerMyPlaces(push: PushHost): MyPlacesHub {
+        val box = PrefsMyPlacesBox(this)
+        val controller = MyPlacesController(
+            box, PushPlaceFollowClient(push),
+            homeCell = { graph.onboarding.load()?.cell },
+            homeFollowedCell = { push.store.read()?.cell },
+        )
+        push.placeCells = { controller.list().filter { it.alerts }.map { it.cell } }
+        val hub = MyPlacesHub(controller, PlaceStatusLoader(mapSource), { box.nudgeDismissed }, { box.nudgeDismissed = it })
+        graph.myPlaces = hub
+        for (preset in listOf<PlacePreset?>(null) + PlacePreset.entries) {
+            graph.features.register(addPlaceKey(preset), R.string.places_add, {
+                AddPlaceFlow(controller, preset, onDone = { hub.dismissNudge(); graph.goBack() }, onExit = { graph.goBack() })
+            }, null)
+        }
+        // Delete-my-data: the server rows of followed places go with the install's delete call, so their cells are kept
+        // aside until the server confirms (real builds only; a demo build has no server).
+        val deleteCells = PrefsPlacesDeleteCells(this)
+        graph.deletes.register("my_places") {
+            if (BuildConfig.API_BASE.isNotBlank()) deleteCells.add(controller.serverCells())
+            hub.clearLocal()
+        }
+        return hub
+    }
+
+    /**
      * Stores the cell and "Ward, LGA" only (O2, ADR 0056). No postcode is kept: the old prefix, if any, is cleared. A follow
      * on the old cell moves to the new one.
      */
     private fun saveSpot(push: PushHost, pick: PlacePick): Boolean {
         val flow = OnboardingFlow.open(graph.onboarding, OnboardingFacts(notificationsOk = true, fullScreenOk = true, batteryExempt = false))
         if (!flow.changeSpot(pick.cell, pick.areaName, null)) return false
+        // Home now sits on a saved place's hexagon: that place is the same box, so it goes (its unfollow runs before Home's follow).
+        graph.myPlaces?.controller?.let { c -> c.list().firstOrNull { it.cell == pick.cell }?.let { c.remove(it.id) } }
         val old = push.store.read()
         if (old != null && old.cell != pick.cell) push.follow(old.copy(cell = pick.cell)) { }
         // The saved state belonged to the old spot; Now asks the Worker about the new one.
@@ -257,7 +305,8 @@ class OutageApp : Application() {
         val cache = FileMapCache(File(filesDir, "map"))
         val followed = PrefsFollowedArea(this)
         val source = AreaMapSources.choose(BuildConfig.API_BASE, cache, demoData = { PlacesAssets.demoData(this) }) { url -> withContext(Dispatchers.IO) { MapHttp.get(url) } }
-        graph.features.register(FeatureRegistry.AREA, R.string.nav_home, { MapScreen(source, followed, spotCell = { graph.onboarding.load()?.cell }) }, null)
+        mapSource = source
+        graph.features.register(FeatureRegistry.AREA, R.string.nav_home, { MapScreen(source, followed, spotCell = { graph.onboarding.load()?.cell }, myPlaces = graph.myPlaces) }, null)
         graph.deletes.register("map_cache") { cache.clear() }
         // Now shows the Worker's state for the user's own cell (real builds only; a demo build has no Worker address).
         if (BuildConfig.API_BASE.isNotBlank()) {

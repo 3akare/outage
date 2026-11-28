@@ -858,3 +858,10 @@ Each entry says what was done and which spec, steering, hook, skill or agent sha
 - Boundary data is GRID3 Operational Wards v4.0 on HDX (ADR 0056), so the pack does not call it "UN HDX".
 - Shaped by: the `pitch-writer` agent rules (claims cite sources), `.kiro/steering/product.md` (no over-claiming), the Kiroween rules page.
 - Gaps left for the human are listed at the end of `how-kiro-was-used.md` and in `human-checklist.md`.
+
+## 2026-11-28 My places (ADR 0063)
+- Home plus up to four more places (Work, Parents, School, Shop or a custom name of up to 24 characters), each a cell and "Ward, LGA" in `my_places`. Delete my data clears it and lists followed place cells in the server delete.
+- Now: "Your places" under the Home hero, one row per place with its state from the same map source as the Map tab ("No data yet" under 3 phones), tap opens the Map on that hexagon; "Add another place?" card with one-tap chips on first visit.
+- Bells follow and unfollow each place's cell with the existing follow API; failed calls retry from Now's refresh loop.
+- Settings "Your spot" is now "Your places" (Home card, list, add, rename, change area, remove with Undo). Map outlines saved places with their name and lists them first in search.
+- Tests: `MyPlacesTest`, `MyPlacesControllerTest`; screenshots `docs/visual/android-now-places*.png`, `android-places-*.png`, `android-place-page.png`.
