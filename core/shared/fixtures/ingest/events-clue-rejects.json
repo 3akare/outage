@@ -1,0 +1,25 @@
+{
+  "comment": "ADR 0064: events the strict validator must reject. Each case is the valid fixture of type `base` with `set` applied. An unknown enum value is BAD_FIELD; a clue key on a type that may not carry it is UNKNOWN_FIELD.",
+  "cases": [
+    { "base": "UNPLUG", "set": { "wifi": "LOST" }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "wifi": "dropped" }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "wifi": null }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "wifi": true }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "motion": "SHAKEN" }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "motion": "" }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "motion": 1 }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "cellSource": "GPS" }, "code": "BAD_FIELD" },
+    { "base": "UNPLUG", "set": { "cellSource": "here" }, "code": "BAD_FIELD" },
+    { "base": "BATTERY_FULL", "set": { "wifi": "UP" }, "code": "BAD_FIELD" },
+    { "base": "ARMED", "set": { "cellSource": "WORK" }, "code": "BAD_FIELD" },
+    { "base": "LABEL", "set": { "cellSource": "WORK" }, "code": "BAD_FIELD" },
+    { "base": "REPORT", "set": { "cellSource": null }, "code": "BAD_FIELD" },
+    { "base": "ARMED", "set": { "wifi": "DROPPED" }, "code": "UNKNOWN_FIELD" },
+    { "base": "ARMED", "set": { "motion": "STILL" }, "code": "UNKNOWN_FIELD" },
+    { "base": "REPLUG", "set": { "wifi": "DROPPED" }, "code": "UNKNOWN_FIELD" },
+    { "base": "DISARMED", "set": { "motion": "MOVED" }, "code": "UNKNOWN_FIELD" },
+    { "base": "LABEL", "set": { "wifi": "DROPPED" }, "code": "UNKNOWN_FIELD" },
+    { "base": "REPORT", "set": { "motion": "STILL" }, "code": "UNKNOWN_FIELD" },
+    { "base": "UNPLUG", "set": { "wifiState": "DROPPED" }, "code": "UNKNOWN_FIELD" }
+  ]
+}
