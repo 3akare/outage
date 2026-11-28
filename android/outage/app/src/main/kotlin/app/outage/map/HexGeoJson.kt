@@ -80,7 +80,7 @@ object HexGeoJson {
     const val PROP_LABEL = "label"
 
     /**
-     * Saved places (ADR 0063): for each (label, ring) a Polygon Feature (the hexagon's outline) and a Point Feature at its
+     * Saved places (ADR 0065): for each (label, ring) a Polygon Feature (the hexagon's outline) and a Point Feature at its
      * middle, both carrying [PROP_LABEL], so one source feeds the outline layer and the name layer.
      */
     fun places(items: List<Pair<String, List<LatLng>>>): String {

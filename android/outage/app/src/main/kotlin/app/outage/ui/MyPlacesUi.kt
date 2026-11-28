@@ -61,7 +61,7 @@ import app.outage.places.PlaceStatus
 import app.outage.places.PlaceStatusView
 import app.outage.places.SavedPlace
 
-// My places (ADR 0063): the "Your places" group on Now, the label step, the add flow and the pieces the Settings screen
+// My places (ADR 0065): the "Your places" group on Now, the label step, the add flow and the pieces the Settings screen
 // is made of. Every piece takes plain data, so the JVM screenshots draw the same code the app runs.
 
 /** Settings > Your places (the key the old "Your spot" screen had, so links and Now's "Choose your area" still open it). */

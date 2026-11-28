@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * My places on the JVM (ADR 0059, ADR 0063): Now with three places in different states, the first-visit nudge, Settings >
+ * My places on the JVM (ADR 0059, ADR 0065): Now with three places in different states, the first-visit nudge, Settings >
  * Your places, one place's page and the "What's this place?" step. PNGs go to docs/visual like the other screenshots.
  */
 @RunWith(RobolectricTestRunner::class)

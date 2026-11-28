@@ -8,7 +8,7 @@ import app.outage.onboarding.MiniJson
 import app.outage.onboarding.OnboardingFlow
 
 /**
- * My places (ADR 0063): besides Home (the onboarding spot, which stays the one source of truth for the home cell), a person
+ * My places (ADR 0065): besides Home (the onboarding spot, which stays the one source of truth for the home cell), a person
  * may save up to [MyPlaces.MAX_EXTRA] more neighbourhood hexagons, such as work or their parents' house, to see whether
  * those have light too. Each place is a label, an H3 resolution-8 cell and its "Ward, LGA" name. Never a coordinate.
  * Pure Kotlin, so JUnit runs all of it on the JVM.

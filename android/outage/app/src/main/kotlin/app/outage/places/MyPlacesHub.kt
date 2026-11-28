@@ -44,7 +44,7 @@ class PlaceStatusLoader(
 }
 
 /**
- * Everything the screens need for My places (ADR 0063): the list and its alerts, the statuses for Now, the "Add another
+ * Everything the screens need for My places (ADR 0065): the list and its alerts, the statuses for Now, the "Add another
  * place?" nudge, and a one-shot request for the Map tab to fly to a place.
  */
 class MyPlacesHub(

@@ -55,7 +55,7 @@ private object Mode {
 }
 
 /**
- * Settings, "Your places" (ADR 0056, ADR 0063): the Home card (the spot, picked by local government and ward in
+ * Settings, "Your places" (ADR 0056, ADR 0065): the Home card (the spot, picked by local government and ward in
  * [PlacePicker]; no location is read), then up to four more places, each with a bell for alerts, and "Add a place".
  * A place opens its own page to rename it, point it at another area, switch its alerts or remove it; a removed place can
  * be brought back from the snackbar. [saveHome] stores the Home cell and its name only. [below] is the Home follow section.
