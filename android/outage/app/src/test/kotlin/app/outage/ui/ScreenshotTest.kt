@@ -122,6 +122,39 @@ class ScreenshotTest {
         save("history-empty")
     }
 
+    /** ADR 0063: the first-run opt-in card shown after the home spot is picked. */
+    @Test
+    fun charge_place_opt_in_card() {
+        rule.setContent { OutageTheme { ChargePlaceCard(onAllow = {}, onSkip = {}) } }
+        save("where-i-charge-card")
+    }
+
+    /** ADR 0063: Settings rows (with their values) and the two new screens. */
+    @Test
+    fun settings_where_i_charge_and_extra_clues() {
+        val screenState = androidx.compose.runtime.mutableStateOf("settings")
+        rule.setContent {
+            OutageTheme {
+                when (screenState.value) {
+                    "settings" -> SettingsScreen("1.0.0", "", androidx.compose.foundation.rememberScrollState(400), false, {}, {}) { key ->
+                        when (key) {
+                            SettingsItems.WHERE_CHARGE -> whereStateRes(app.outage.here.WhereState.APPROXIMATE)
+                            SettingsItems.EXTRA_CLUES -> R.string.here_state_on
+                            else -> null
+                        }
+                    }
+                    "on" -> WhereIChargeContent(app.outage.here.WhereState.ON, {}, {})
+                    "blocked" -> WhereIChargeContent(app.outage.here.WhereState.BLOCKED, {}, {})
+                    else -> ExtraCluesContent(true) {}
+                }
+            }
+        }
+        save("settings-where-i-charge")
+        screenState.value = "on"; save("where-i-charge-on")
+        screenState.value = "blocked"; save("where-i-charge-blocked")
+        screenState.value = "clues"; save("extra-clues")
+    }
+
     private fun service(store: LogStore, now: Long) =
         PowerLogService(store, LogRecorder(store, {}, { false }, { false }, { now }), null, { null }, { now })
 }
