@@ -45,6 +45,9 @@ It is also the answer to "phones were reset, flashed, broken or swapped and nobo
 7. THE app SHALL allow an optional postcode prefix, stored on the phone, never used to find a cell.
 8. IF the location is reported as mocked, THEN THE app SHALL ask the user to confirm the cell, since the position may be fake.
 9. THE user SHALL be able to change the spot later in settings.
+10. AMENDED 2026-11-28 (ADR 0056, ADR 0063): R3.1, R3.2, R3.4, R3.5 and R3.8 are replaced. THE app SHALL pick the spot by local government, then ward, then (for a ward with several hexes) the hex on the street map, with the ward's anchor preselected, and SHALL read no location for it. A NIPOST postcode MAY be typed to pick the local government; it is decoded on the phone and not stored or sent.
+11. ADDED 2026-11-28 (ADR 0063): WHEN the spot is saved in first run, THE app SHALL show one opt-in card, "Count my phone where I charge it", with three promises (read once at plug-in; turned into a block and the exact location thrown away; never shared). "Allow" SHALL request fine plus coarse foreground location only; "Just use my home" SHALL skip it. THE app SHALL NOT ask for location in any other way during first run.
+12. ADDED 2026-11-28 (ADR 0065): First run SHALL NOT ask for more places. Now SHALL show an "Add another place?" card (Work, Parents, Other) until the person adds a place or closes it.
 
 ### R4 Consent
 1. THE app SHALL show a plain list of what is collected: anonymous install ID, the cell, when charging stops and starts, and diagnostics only if the user opts in.
@@ -114,6 +117,7 @@ It is also the answer to "phones were reset, flashed, broken or swapped and nobo
 1. THE onboarding SHALL request no microphone, accelerometer, contacts or fine location permission.
 2. THE app SHALL persist no coordinates at any step.
 3. THE onboarding timing data SHALL stay on the phone.
+4. AMENDED 2026-11-28 (ADR 0063): R12.1 now allows fine and coarse foreground location, requested only from the "Where I charge" card (R3.11), never `ACCESS_BACKGROUND_LOCATION`. THE onboarding SHALL still request no microphone, contacts or activity recognition permission; the accelerometer clue needs no permission and is not asked for. Picking the spot SHALL read no location.
 
 ## Analysis of requirements (gaps found and how they were fixed)
 

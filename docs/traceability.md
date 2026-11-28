@@ -24,6 +24,8 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/` (`SensorCoreTes
 | R8.4, R10.4 | - | `R8_blocked_receiver_is_reported` | 10 | passing |
 | R12 | - | `R12_delete_all_data_erases_everything`, `R12_manifest_privacy_check` | 11 | passing |
 | R9, R11 | - | `R9_contract_enum_names_match_shared_fixture`, `core/shared/test/sensor.test.ts` | 2 | passing |
+| R12.3 (ADR 0063) | - | `CellLocatorTest` (point-in-hexagon over the 4,968 land cells, lagoon and outside give none), `CluesTest` (Wi-Fi timing table, still or moved, fix policy rejects mock and rough fixes, Settings states), `HereRecorderTest` (one read at plug-in, cell fixed at event time, 15 s hold, clues off and JOB events send nothing, delete clears the side table) | - | passing (`android/outage/app/src/test/kotlin/app/outage/here/`) |
+| R12.1, R12.3 (ADR 0063) | - | `R12_manifest_privacy_check` (no background location), `MD4_location_is_read_only_by_the_charging_cell_reader` (location and accelerometer only in `here/`, no Play services location) | - | passing (`SensorControllerTest.kt`, `android/outage/app/src/test/kotlin/app/outage/shell/MaterialShellTest.kt`) |
 
 ## event-ingest
 
@@ -159,6 +161,7 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R10 | O8 | `O8_reonboarding_skips` | 3 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/OnboardingFlowTest.kt`) |
 | R6.5 | O9 | `alarmCheckListsEveryFactAndHidesRegisteredWhenTrue` | 6 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/SpotAndChecksTest.kt`) |
 | R3.2, R3.4, R3.8 | O10 | `firstResultWins`, `mockedPositionAsksForConfirmation` | 5 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/SpotAndChecksTest.kt`) |
+| R3.10, R3.11, R12.4 (ADR 0056, ADR 0063) | - | `MD4_first_run_asks_only_notifications_and_picks_the_area_by_lga_and_ward`, `MD4_location_is_read_only_by_the_charging_cell_reader` | - | passing (`android/outage/app/src/test/kotlin/app/outage/shell/MaterialShellTest.kt`) |
 
 ## web-and-area-pages
 
@@ -231,6 +234,8 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R5 | AS6 | `AS6_delete_all` | 7 | test written (`android/outage/app/src/test/kotlin/app/outage/shell/DeleteRegistryTest.kt`) |
 | R7 | AS7 | `AS7_strings` | 4 | test written (`android/outage/app/src/test/kotlin/app/outage/shell/StringPackTest.kt`) |
 | R6.3 | AS8 | device check | 8 | checklist written (`docs/probe-checklist.md`, "App shell check") |
+| R2.7, R4.4, R5.5 (ADR 0065) | - | `MyPlacesTest` (Home plus four, no repeat, labels, no coordinates stored, statuses from the map rule), `MyPlacesControllerTest` (bell follows and unfollows, offline retry, Home's follow kept, delete clears), `MyPlacesScreenshotTest` (Now with places, first-visit nudge, Settings Your places, place page) | - | passing (`android/outage/app/src/test/kotlin/app/outage/places/`, `android/outage/app/src/test/kotlin/app/outage/ui/MyPlacesScreenshotTest.kt`); the 409 `follow_limit` message (`R.string.follow_limit`) has no phone test |
+| R4.4, R5.5 (ADR 0063) | - | `settings_state_table` (`CluesTest`), `delete_clears_the_side_table_and_the_session` (`HereRecorderTest`) | - | passing (`android/outage/app/src/test/kotlin/app/outage/here/`) |
 
 ## app-map-insights
 
@@ -254,6 +259,8 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R12.1, R12.2 | AS1 | `AS1_start_routing_parses_known_routes` (insights) | 10 | test written (`RoutingTest.kt`) |
 | R12.3 | AS7 | `AS7_strings_*` | 10 | test written (`StringPackTest.kt`) |
 | R1, R3, R6.1, R6.3, R7, R8 | - | drawing, gestures, TalkBack | 7 to 10, 12 | screens built (`ui/MapScreen.kt`, `ui/InsightsScreen.kt`, `ui/charts/`); emulator check is task 12 |
+| R1.11 (ADR 0065) | - | `mapOutlinesCarryTheNameOnARingAndAPoint` | - | passing (`android/outage/app/src/test/kotlin/app/outage/places/MyPlacesTest.kt`) |
+| R1.12, R4.5 (ADR 0066) | - | `first_visit_plays_the_opening_flight`, `coming_back_keeps_the_camera_and_does_not_fly_again`, `a_new_spot_flies_again`, `delete_my_data_forgets_the_view` | - | passing (`android/outage/app/src/test/kotlin/app/outage/ui/MapSessionTest.kt`) |
 
 <!-- BEGIN GENERATED: detection properties (.kiro/scripts/traceability.mjs) -->
 ## Detection properties P1 to P12 (generated)

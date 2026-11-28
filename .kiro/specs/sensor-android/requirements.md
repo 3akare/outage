@@ -108,6 +108,7 @@ The Sensor does not decide whether an outage happened. It reports facts and its 
 ### R12 Privacy
 1. THE Sensor SHALL NOT use the microphone, accelerometer or location.
 2. WHEN delete-my-data is requested, THE Sensor SHALL erase the Outbox, telemetry and install ID.
+3. AMENDED 2026-11-28 (ADR 0063): R12.1 still holds for the `sensor` package. Location and the accelerometer are used only in `app.outage.here` (`HereRecorder`, `CellLocator`, clues), which listens to the sensor like the Power Log. With "Where I charge" on, location SHALL be read once when a charging session starts, through the sensor's foreground service (type `specialUse|location`), turned into the res-8 cell on the phone and discarded; never background location. WHEN "Extra clues" is on, a receiver `UNPLUG` MAY carry `wifi` and `motion` (12 s accelerometer sample, no permission), and upload SHALL wait at most 15 s for them. Delete-my-data SHALL also clear `outage_here.db` and `here_prefs`.
 
 ## Analysis of requirements (gaps found and how they were fixed)
 

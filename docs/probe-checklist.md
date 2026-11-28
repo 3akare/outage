@@ -40,7 +40,7 @@ If every phone stays under 50% armed even after the exemption, the project stops
 
 ## 1. Rules (read once)
 
-1. Alias only. Name each phone with an alias like `tecno-a` or `pixel-b`. Never type a name, phone number, address or place in a note. The app collects no location, microphone or personal data (R7).
+1. Alias only. Name each phone with an alias like `tecno-a` or `pixel-b`. Never type a name, phone number, address or place in a note. The probe app collects no location, microphone or personal data (R7). (This is the probe only: the Outage app can read location once at plug-in, but only if the person turns on "Where I charge", ADR 0063.)
 2. Your own phones only. Do not install on anyone else's phone.
 3. Use the phone's own charger and cable for timing tests (M1 to M10), unless a step says otherwise.
 4. Do not touch the phone during a timed run, except the plug steps. No app switching, no Wi-Fi changes.

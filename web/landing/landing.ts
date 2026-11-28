@@ -85,7 +85,7 @@ export function renderLanding(site: Site): Rendered {
     '<section class="section" aria-labelledby="priv-h"><div class="container">' +
     '<h2 id="priv-h">No account. Never your exact location.</h2>' +
     '<ul class="facts"><li><b>Three phones or more</b><span>An area shows on the map only when 3 or more phones are there.</span></li>' +
-    '<li><b>A block, not a dot</b><span>Your position picks a block about 0.7 km across, then it is dropped.</span></li>' +
+    '<li><b>A block, not a dot</b><span>You pick your block, about 0.7 km across, by local government and ward. Turn on Where I charge and the phone reads its position once at plug-in, keeps the block and drops the rest.</span></li>' +
     '<li><b>No cookies</b><span>This site sets none and runs no analytics. <a href="/privacy">Read the privacy page</a>.</span></li></ul></div></section>';
   const get =
     '<section class="section get" id="get" aria-labelledby="get-h"><div class="container">' +
