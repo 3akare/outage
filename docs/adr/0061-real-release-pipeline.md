@@ -28,3 +28,6 @@ Until step 3, `APK_URL` stays on `releases/latest`, so no link is broken.
 ## Consequences
 - Push to the phone is on only if the secret `FIREBASE_CONFIG_B64` is set. Without it the app builds and runs and push stays off (ADR 0036). `PushHost.isAvailable()` already guards every Firebase call.
 - The signing secrets can only be set by the owner (`.kiro/skills/release-apk/references/gradle-release.md`).
+
+## Amendment (2026-11-29): manual run
+`release.yml` also runs from the Actions tab (`workflow_dispatch`, input `version`, e.g. `1.1.0`) on main. It checks the version equals `versionName`, builds the same way and `gh release create v<version> --target <built commit>` creates the tag with the release. Used for 1.1.0 because the session's git proxy refused the tag push.
