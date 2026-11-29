@@ -305,4 +305,29 @@ class UploaderTest {
         assertFalse(r.attempted)
         assertEquals(1, outbox.remaining().size)
     }
+
+    // --- Offline reporting: back online sends at once ---------------------
+
+    @Test
+    fun retry_now_skips_the_back_off_after_the_network_returns() {
+        val outbox = FakeOutbox(listOf(ev(1, WireType.UNPLUG, recorded = 0)))
+        val clock = FakeClock(1_000_000)
+        var online = false
+        var posts = 0
+        val transport = Transport { req, _ ->
+            posts++
+            if (!online) TransportResult.Retry()
+            else TransportResult.Ok(EventsResponse(req.events.map { EventResult(it.seq, EventStatus.ACCEPTED) }))
+        }
+        val up = Uploader(outbox, transport, clock, Random(1), Creds())
+        repeat(6) { up.flush(); clock.now += 1 } // offline: several failures build up a back-off
+        val waited = up.flush()
+        assertTrue("still backing off", (waited.nextDelayMs ?: 0) > 0 && !waited.attempted)
+        online = true
+        up.retryNow()
+        val r = up.flush()
+        assertTrue("sent at once", r.attempted)
+        assertTrue("acked", outbox.remaining().isEmpty())
+        assertTrue(posts >= 2)
+    }
 }
