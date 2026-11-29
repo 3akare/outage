@@ -84,6 +84,7 @@ It does not decide whether an outage happened. That belongs to `detection-engine
 5. WHEN the server answers `accepted`, `duplicate` or a permanent rejection, THE Uploader SHALL acknowledge those events to the Sensor. It SHALL NOT acknowledge events with a transient result or a failed request.
 6. THE Uploader SHALL compute `elapsedMs` for the whole batch at send time, so retries after a delay never reuse a stale value.
 7. THE Uploader SHALL NOT upload `simulated` events or events with `timeQuality` of `LOST`.
+8. (Added 2026-11-29) WHEN the phone goes from offline to online, or the app is opened, THE Uploader SHALL drop its back-off and upload waiting events at once (`NetworkWatch`, `UploadDriver.retryNow`), so a blackout queued offline is not held for up to the back-off cap.
 
 ### R10 Excluded events
 1. THE Ingest API SHALL reject any event carrying a `simulated` marker with `SIMULATED_REJECTED`. Simulated events never enter real cell state (property P9).
