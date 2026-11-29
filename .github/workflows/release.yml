@@ -7,6 +7,13 @@ name: release
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  # The same release from the Actions tab ("Run workflow" on main): give the version, the run creates the tag on the
+  # commit it built. For when a tag cannot be pushed (for example from a session whose git proxy only allows branches).
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, digits only, e.g. 1.1.0 (must equal versionName)'
+        required: true
 
 permissions:
   contents: write
@@ -17,13 +24,20 @@ jobs:
     defaults:
       run:
         working-directory: android/outage
+    env:
+      # The tag: the pushed one, or v<version> from the manual run.
+      TAG: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
     steps:
       - uses: actions/checkout@v7
       - name: Check the tag matches versionName
         run: |
           APP_VERSION="$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts | head -n1)"
-          if [ "${GITHUB_REF_NAME#v}" != "$APP_VERSION" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $APP_VERSION in app/build.gradle.kts. Update it and the versionCode, then tag again."
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$TAG is not a version like v1.1.0."
+            exit 1
+          fi
+          if [ "${TAG#v}" != "$APP_VERSION" ]; then
+            echo "::error::Tag $TAG does not match versionName $APP_VERSION in app/build.gradle.kts. Update it and the versionCode, then tag again."
             exit 1
           fi
       - uses: actions/setup-java@v6
@@ -70,11 +84,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           APK="$RUNNER_TEMP/outage-$VERSION.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
           SIZE="$(stat -c %s "$APK")"
-          gh release create "$GITHUB_REF_NAME" "$APK" \
-            --repo "$GITHUB_REPOSITORY" --title "Outage $VERSION" --latest \
+          # --target makes the tag on the built commit when it does not exist yet (manual run); a pushed tag already exists.
+          gh release create "$TAG" "$APK" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Outage $VERSION" --latest \
             --notes "Outage for Android $VERSION. Download outage-$VERSION.apk and open it on your phone. SHA-256: $SHA. Size: $SIZE bytes. If your phone says it blocked the install, allow installs from your browser, then tap Install."
