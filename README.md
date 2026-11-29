@@ -12,6 +12,14 @@ In Lagos the power goes out many times a day. People shout "Up NEPA!" when it co
 
 **Who it is for:** people in Lagos who want to know if a cut is just their home or the whole area, and who want a loud alarm the moment power returns.
 
+## What the Android app does, and what it reads
+
+- **Home spot.** You pick your local government, ward and block (an H3 hexagon of about 0.74 km2). Picking reads no location ([ADR 0056](docs/adr/0056-lagos-lgas-wards-and-cells.md)).
+- **My places.** Home plus up to four more (Work, Parents, School, Shop or your own name), each with its power state and an alert bell on Now, in Settings and on the map ([ADR 0065](docs/adr/0065-my-places.md)).
+- **Where I charge (opt-in).** If you turn it on, the phone reads its location once when it starts charging, turns it into the block on the phone and throws the coordinates away. Off, or with no good fix, it counts for your home spot. It asks for fine and coarse location only, never background location ([ADR 0063](docs/adr/0063-charging-cell-wifi-and-motion-clues.md)).
+- **Extra clues (on by default, can be turned off).** Right after an unplug the phone may send whether Wi-Fi dropped and whether the phone stayed still (about 12 s of accelerometer, no permission). The server uses them only to weigh the evidence a little; they never change how many phones must agree ([ADR 0064](docs/adr/0064-worker-clues-and-moving-phones.md)).
+- **No** microphone, names, phone numbers or emails. One anonymous install ID. Delete my data in Settings removes everything on the phone and the server. The rules: [.kiro/steering/privacy.md](.kiro/steering/privacy.md).
+
 ## Try it (no login, no setup)
 
 | What | Link |

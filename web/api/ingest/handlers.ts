@@ -6,6 +6,7 @@ import {
   type EventResult,
   type EventsResponse,
   type FollowRequest,
+  type FollowResult,
   type DeviceDay,
   type FieldDump,
   HEARTBEAT_ON_BATTERY,
@@ -21,7 +22,8 @@ import {
   validateEvent,
   type WireEvent,
 } from '@outage/shared';
-import type { AreaEvent, AreaIngestInput, AreaResponse } from '../area/core.ts';
+import { type AreaEvent, type AreaIngestInput, type AreaResponse, clues } from '../area/core.ts';
+import type { RemovalRequest } from '../area/members.ts';
 import type { Tunables } from '../../config.ts';
 import { eventTimeMs } from './eventtime.ts';
 import type { RegisterLimiter } from './limiter.ts';
@@ -34,7 +36,8 @@ export interface AreaGateway {
 }
 /** Subscriptions live in the area actor of the followed cell's res-7 parent (alerts-and-light-alarm design 5.1). */
 export interface AlertsGateway {
-  follow(parent: string, request: FollowRequest): Promise<void>;
+  /** 'limit' when the install already follows MAX_FOLLOWS_PER_INSTALL other cells in that actor (ADR 0064). */
+  follow(parent: string, request: FollowRequest): Promise<FollowResult>;
   unfollow(parent: string, installId: string, cell: string): Promise<void>;
 }
 export interface RegistryGateway {
@@ -172,7 +175,35 @@ function toAreaEvent(ev: WireEvent, receiveTimeMs: number): AreaEvent {
   // only, so those phones neither retry it nor log a state change.
   if (ev.type === 'DISARMED' && ev.reason === HEARTBEAT_ON_BATTERY) return { ...base, schedulingDelayMs: null, reason: ev.reason };
   if (ev.type === 'REPORT') return { ...base, schedulingDelayMs: null };
-  return { ...base, schedulingDelayMs: ev.schedulingDelayMs ?? null };
+  // ADR 0064: the phone clues travel on to the engine; `cellSource` stops here (it never leaves the Worker edge).
+  return { ...base, schedulingDelayMs: ev.schedulingDelayMs ?? null, ...clues(ev) };
+}
+
+/**
+ * area-cells R5.3 inside one request (ADR 0064). `cell` is where the phone was charging, so one upload can hold events
+ * from two res-7 parents (a backlog sent after charging at home, then at work). Each parent whose newest event in the
+ * request is older than the request's newest event is asked to forget the install, after its own events. Same order as
+ * membership: event time, then the larger cell. Reports never move membership, so they are left out.
+ */
+export function movesInRequest(groups: ReadonlyMap<string, { events: readonly AreaEvent[] }>): Map<string, RemovalRequest> {
+  const out = new Map<string, RemovalRequest>();
+  const newestIn = new Map<string, AreaEvent>();
+  let newest: { parent: string; ev: AreaEvent } | null = null;
+  const later = (a: AreaEvent, b: AreaEvent) => a.eventTimeMs > b.eventTimeMs || (a.eventTimeMs === b.eventTimeMs && a.cell > b.cell);
+  for (const [parent, g] of groups) {
+    for (const ev of g.events) {
+      if (ev.type === 'REPORT') continue;
+      const cur = newestIn.get(parent);
+      if (!cur || later(ev, cur)) newestIn.set(parent, ev);
+      if (!newest || later(ev, newest.ev)) newest = { parent, ev };
+    }
+  }
+  if (!newest) return out;
+  for (const [parent, ev] of newestIn) {
+    if (parent === newest.parent) continue;
+    out.set(parent, { installId: ev.installId, oldCell: ev.cell, timeMs: newest.ev.eventTimeMs, seq: newest.ev.seq });
+  }
+  return out;
 }
 
 async function events(req: Request, deps: Deps): Promise<Response> {
@@ -201,12 +232,14 @@ async function events(req: Request, deps: Deps): Promise<Response> {
   });
 
   let retryAfterMs = 0;
+  const moves = movesInRequest(groups);
   // R7.2: one actor call per parent. A failing actor affects only its own events (R8.2).
   await Promise.all(
     [...groups].map(async ([parent, g]) => {
       let res: AreaResponse | undefined;
+      const removal = moves.get(parent);
       try {
-        res = await deps.area.ingest(parent, { parent, receiveTimeMs, events: g.events });
+        res = await deps.area.ingest(parent, { parent, receiveTimeMs, events: g.events, ...(removal ? { removals: [removal] } : {}) });
         if (res.results.length !== g.events.length) res = undefined;
       } catch {
         res = undefined;
@@ -292,7 +325,9 @@ async function follow(req: Request, deps: Deps): Promise<Response> {
   if (!(await authorized(req, r.installId, deps, true))) return fail(401, 'unauthorized');
   const verdict = deps.followLimiter.allow(r.installId, deps.now());
   if (!verdict.ok) return fail(429, 'rate_limited', retryHeader(verdict.retryAfterMs));
-  await deps.alerts.follow(res7Parent(r.cell), r); // following before coverage is allowed; pushes still need a public status
+  // Following before coverage is allowed; pushes still need a public status.
+  const result = await deps.alerts.follow(res7Parent(r.cell), r);
+  if (result === 'limit') return fail(409, 'follow_limit'); // permanent until the phone unfollows a place
   return json(200, { following: true });
 }
 

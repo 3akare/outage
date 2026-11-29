@@ -10,6 +10,9 @@ export interface IngestedEvent {
   eventTimeMs: number;
   confidence: 'HIGH' | 'LOW';
   schedulingDelayMs: number | null;
+  /** Phone clues (ADR 0064), only on UNPLUG and BATTERY_FULL and only when the phone sent them. Engine input only. */
+  wifi?: 'DROPPED' | 'STAYED' | 'NONE';
+  motion?: 'STILL' | 'MOVED';
 }
 
 /** alerts-and-light-alarm section 4: the engine takes it as Label { installId, unplugSeq: refSeq, answer }. */

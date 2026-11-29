@@ -50,7 +50,7 @@
     <string name="sensor_toggle_label">Detect power cuts on this phone</string>
     <string name="battery_allow_button">Allow Outage to run in the background</string>
     <string name="settings_battery">Battery setup</string>
-    <string name="settings_followed_area">Your spot and alerts</string>
+    <string name="settings_followed_area">Your places and alerts</string>
     <string name="settings_language">Language</string>
     <string name="settings_delete">Delete my data</string>
     <string name="settings_about">About and privacy</string>
@@ -60,7 +60,7 @@
 
     <!-- Delete my data -->
     <string name="delete_title">Delete my data?</string>
-    <string name="delete_body">This removes everything Outage keeps on this phone: your setup, your area, your power log and your alarms. It also asks the server to delete what it holds for this install. You cannot undo this.</string>
+    <string name="delete_body">This removes everything Outage keeps on this phone: your setup, your places, your power log and your alarms. It also asks the server to delete what it holds for this install. You cannot undo this.</string>
     <string name="delete_confirm">Delete</string>
     <string name="delete_cancel">Cancel</string>
     <string name="delete_done">Deleted</string>
@@ -69,15 +69,15 @@
 
     <!-- About and privacy -->
     <string name="about_what">Outage tells you when power goes and when it comes back, using phones on charge.</string>
-    <string name="privacy_cell">Outage keeps only the area cell of your spot, never your exact location.</string>
+    <string name="privacy_cell">Outage keeps only the block of your spot, and of where you charge if you allow it. Never your exact location.</string>
     <string name="privacy_anonymous">There is no name, phone number or email. Each install has one anonymous ID.</string> <!-- privacy-guard:allow user-facing privacy notice that says no name, phone number or email is collected; not a data field (to confirm with the human) -->
-    <string name="privacy_sensors">Outage does not use the microphone or the motion sensors.</string>
+    <string name="privacy_sensors">Outage never uses the microphone. Right after an unplug it can check for about 12 seconds whether the phone moved, and keeps only \"still\" or \"moved\".</string>
     <string name="privacy_delete">You can delete everything in Settings.</string>
 
     <!-- Onboarding placeholder (debug builds only) -->
     <string name="first_run_title">Your charger is a power sensor</string>
     <string name="first_run_body">Outage notices when your phone stops charging because the power went out. It then tells you when the lights are back, even at night.</string>
-    <string name="first_run_privacy">Pick your local government and ward. No GPS and no location permission: only the area is saved, and you can delete it in Settings.</string>
+    <string name="first_run_privacy">Pick your local government and ward. Only the area is saved, and you can delete it in Settings.</string>
     <string name="first_run_area_title">See power where you live</string>
     <string name="first_run_choose_area">Choose my area</string>
     <string name="first_run_not_now">Not now</string>
@@ -89,7 +89,7 @@
     <string name="setup_battery_title">Keep Outage running</string>
     <string name="setup_battery_body">Some phones stop apps in the background. Tap to see the steps for your phone.</string>
     <string name="setup_area_title">Choose your area</string>
-    <string name="setup_area_body">Pick your local government and ward. No location is read.</string>
+    <string name="setup_area_body">Pick your local government and ward. Picking reads no location.</string>
 
     <!-- Onboarding: battery step label (R7.4) -->
     <string name="battery_general_steps">General steps. Names may differ on your phone.</string>
@@ -323,18 +323,74 @@
     <string name="follow_no_server">This is a demo build with no server, so there are no alerts.</string>
     <string name="follow_not_registered">Not registered yet. Keep Outage open and charging for a minute, then try again.</string>
     <string name="follow_retry">Could not reach the server. Try again later.</string>
+    <string name="follow_limit">Alerts are on for 5 places, the most for one phone. Turn alerts off for one first.</string>
     <string name="follow_rejected">The server did not accept this. Try again later.</string>
     <string name="follow_working">Working</string>
 
     <!-- Spot -->
-    <string name="spot_title">Your spot</string>
+    <string name="spot_title">Your places</string>
     <string name="spot_none">No spot chosen yet.</string>
     <string name="spot_current_unnamed">Your spot is chosen.</string>
     <string name="spot_current_label">Your local government and ward</string>
     <string name="spot_choose">Choose my spot</string>
     <string name="spot_change">Change my spot</string>
-    <string name="spot_privacy">Chosen by local government and ward. Outage never reads your location; only the area hexagon is saved.</string>
+    <string name="spot_privacy">Chosen by local government and ward, with no location read. Only the area hexagon is saved. Where I charge, if you turn it on, reads location once at plug-in and keeps only the block.</string>
     <string name="spot_repick">Your spot is from the old area map. Choose it again so it matches your ward.</string>
+
+    <!-- My places (ADR 0065): Home plus up to four more neighbourhood hexagons -->
+    <string name="places_home">Home</string>
+    <string name="places_home_header">Home</string>
+    <string name="places_home_sub">Your spot. This phone counts here.</string>
+    <string name="places_change_home">Change home</string>
+    <string name="places_others_header">Other places · %1$d of %2$d</string>
+    <string name="places_none_yet">No other places yet.</string>
+    <string name="places_add">Add a place</string>
+    <string name="places_add_body">Work, school, your parents\' house</string>
+    <string name="places_full">You have saved %1$d places, the most there is room for. Remove one to add another.</string>
+    <string name="places_privacy">Each place is saved as its area hexagon and name only, on this phone. Your phone counts for Home only.</string>
+    <string name="places_alerts_footer">A bell that is on sends you an alert when power goes off or comes back there. It uses the same choices as Home.</string>
+    <string name="places_alerts_blocked">Alerts for places need push, which this build does not have. Their power still shows here.</string>
+    <string name="places_bell_on">Alerts on for %1$s. Tap to turn off.</string>
+    <string name="places_bell_off">Alerts off for %1$s. Tap to turn on.</string>
+    <string name="places_preset_work">Work</string>
+    <string name="places_preset_parents">Parents</string>
+    <string name="places_preset_school">School</string>
+    <string name="places_preset_shop">Shop</string>
+    <string name="places_label_title">What\'s this place?</string>
+    <string name="places_label_body">Pick a name or type your own. Only you see it.</string>
+    <string name="places_label_custom">Or give it a name</string>
+    <string name="places_label_hint">For example, Gym or Aunty Bisi</string>
+    <string name="places_label_count">%1$d/%2$d</string>
+    <string name="places_save">Save place</string>
+    <string name="places_save_name">Save name</string>
+    <string name="places_saved">%1$s saved. You\'ll see its power on Now.</string>
+    <string name="places_duplicate_home">That area is already your home.</string>
+    <string name="places_duplicate">That area is already saved as %1$s.</string>
+    <string name="places_bad_label">Type a name of 1 to 24 letters.</string>
+    <string name="places_edit_name">Name</string>
+    <string name="places_edit_place">Area</string>
+    <string name="places_edit_alerts">Alerts for this place</string>
+    <string name="places_remove">Remove place</string>
+    <string name="places_removed">%1$s removed</string>
+    <string name="places_undo">Undo</string>
+    <string name="places_edit">Edit</string>
+    <string name="places_group_now">Your places</string>
+    <string name="places_open_map">Show %1$s on the map</string>
+    <string name="places_state_on">On</string>
+    <string name="places_state_maybe">Maybe out</string>
+    <string name="places_state_out">Out</string>
+    <string name="places_state_back">Back</string>
+    <string name="places_state_no_data">No data yet</string>
+    <string name="places_state_checking">Checking</string>
+    <string name="places_since">Since %1$s</string>
+    <string name="places_no_data_sub">Under 3 phones here</string>
+    <string name="places_nudge_title">Add another place?</string>
+    <string name="places_nudge_body">Add your office or your parents\' place to see if they have light.</string>
+    <string name="places_nudge_other">Other</string>
+    <string name="places_nudge_skip">Not now</string>
+    <string name="places_row_desc">%1$s, %2$s: %3$s</string>
+    <string name="map_your_places">Your places</string>
+    <string name="map_place_home">Home</string>
 
     <!-- Place picker (ADR 0056): local government, ward, hexagon -->
     <string name="place_step_lga">Local government</string>
@@ -343,7 +399,7 @@
     <string name="place_loading">Loading Lagos places</string>
     <string name="place_results">Results</string>
     <string name="place_lga_title">Where do you live?</string>
-    <string name="place_lga_body">Pick your local government. Only the area is saved, never your location.</string>
+    <string name="place_lga_body">Pick your local government. No location is read; only the area is saved.</string>
     <string name="place_lga_search">Search local governments</string>
     <string name="place_lga_count">%1$d local governments in Lagos</string>
     <string name="place_lga_wards">%1$d wards</string>
@@ -487,4 +543,25 @@
     <string name="now_sensor">This phone</string>
     <string name="now_set_up">Set up</string>
     <string name="settings_delete_footer">Removes this phone\'s data here and on the server.</string>
+    <!-- Where I charge and extra clues (ADR 0063) -->
+    <string name="settings_where_charge">Where I charge</string>
+    <string name="settings_extra_clues">Extra clues</string>
+    <string name="here_optin_title">Count my phone where I charge it</string>
+    <string name="here_optin_body">When you plug in somewhere else, like the office, Outage counts that block instead of home.</string>
+    <string name="here_optin_once">Your location is read once, when you plug in.</string>
+    <string name="here_optin_block">It is turned into a block on this phone, and the exact location is thrown away.</string>
+    <string name="here_optin_never_shared">It is never shared, and you can turn it off in Settings.</string>
+    <string name="here_optin_allow">Allow</string>
+    <string name="here_optin_skip">Just use my home</string>
+    <string name="here_toggle_label">Count my phone where I charge it</string>
+    <string name="here_status_label">Location</string>
+    <string name="here_state_on">On</string>
+    <string name="here_state_approx">Approximate only</string>
+    <string name="here_state_off">Off</string>
+    <string name="here_state_blocked">Blocked in system settings</string>
+    <string name="here_open_settings">Open app settings</string>
+    <string name="here_footer">Read once when you plug in, turned into a block and thrown away. With no reading, or outside Lagos, Outage uses your home.</string>
+    <string name="here_footer_approx">Approximate location is often too rough to pick a block, so Outage may use your home. Allow precise location in app settings for the best count.</string>
+    <string name="clues_toggle_label">Extra clues (Wi-Fi and movement)</string>
+    <string name="clues_footer">When the charger goes off, Outage notes if your Wi-Fi dropped too and if the phone stayed still. Only those words are sent.</string>
 </resources>

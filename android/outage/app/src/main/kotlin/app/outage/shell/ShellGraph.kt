@@ -38,6 +38,18 @@ class ShellGraph(context: Context) {
     /** Set by the spot feature: saves the cell and "Ward, LGA" picked in first run (ADR 0056). False when it was not saved. */
     var saveSpot: (PlacePick) -> Boolean = { false }
 
+    /** Set by the places feature: saved places beyond Home, their power and alerts (ADR 0065). */
+    var myPlaces: app.outage.places.MyPlacesHub? = null
+
+    /**
+     * Set by the "Where I charge" feature (ADR 0063): first run calls it with the answer to the opt-in card shown after the
+     * spot is picked (true after Allow). Null hides the card.
+     */
+    var chargePlaceChoice: ((Boolean) -> Unit)? = null
+
+    /** The short value a Settings row shows on its right ("On", "Off"), as a string resource, or null for none. */
+    var settingsValue: (Context, String) -> Int? = { _, _ -> null }
+
     /** Set when the build has a Worker address: asks the Worker for the spot's state (real mode only). */
     var areaSync: AreaStatusSync? = null
 

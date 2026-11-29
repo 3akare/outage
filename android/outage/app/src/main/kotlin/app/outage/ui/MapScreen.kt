@@ -72,6 +72,8 @@ import app.outage.map.MapArea
 import app.outage.map.MapCell
 import app.outage.map.MapLoad
 import app.outage.map.MapResult
+import app.outage.places.MyPlacesHub
+import app.outage.places.PlacePreset
 import app.outage.places.Places
 import app.outage.places.PlacesGeo
 import app.outage.places.Ward
@@ -94,12 +96,33 @@ val LocalMapBottomInset = compositionLocalOf { 0.dp }
  * right, and a sheet for a tapped area. Loads on open, then at most once a minute while visible (R4.4). Demo or Worker
  * JSON arrives through the same [AreaMapSource]. [spotCell] is the user's own cell; it wins when the source does not know it.
  * The areas are the Lagos local governments; the search also finds the bundled wards (ADR 0056) and flies to a ward's anchor,
- * and the LGA boundaries are drawn as a thin dashed line.
+ * and the LGA boundaries are drawn as a thin dashed line. Saved places ([myPlaces], ADR 0065) are outlined with their name,
+ * come first in the search, and a place tapped on Now opens here on its hexagon.
  */
+/**
+ * What the Map tab keeps while the person is on another tab, for the life of the process: the last loaded map (so the tab
+ * opens on it at once instead of "Loading" over all of Lagos) and the camera (so a zoomed-in view stays zoomed in). The
+ * opening flight from all of Lagos down to the spot runs once per spot, not on every visit. Data only, no views or context.
+ */
+internal object MapSession {
+    @Volatile var result: MapResult? = null
+    @Volatile var nowMs: Long = 0L
+    @Volatile var camera: SavedCamera? = null
+    /** The spot the opening flight last ran for ("none" without a spot); a new spot flies again. */
+    @Volatile var introFor: String? = null
+
+    /** True when the opening flight should run: first visit, or the spot changed since it last ran. */
+    fun playIntro(introKey: String): Boolean = camera == null || introFor != introKey
+
+    /** Delete my data, or a test: forget everything. */
+    fun clear() { result = null; nowMs = 0L; camera = null; introFor = null }
+}
+
 @Composable
-fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () -> String? = { null }) {
-    var result by remember { mutableStateOf<MapResult?>(null) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () -> String? = { null }, myPlaces: MyPlacesHub? = null) {
+    // Start from what the tab showed last time, then refresh in the background (MapSession).
+    var result by remember { mutableStateOf(MapSession.result) }
+    var nowMs by remember { mutableLongStateOf(if (MapSession.result != null) MapSession.nowMs else System.currentTimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -112,8 +135,9 @@ fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () 
                     val own = if (r.load.map.simulated && raw != null) DemoAreaMap.PREFIX + raw else raw
                     if (own != null && (!r.load.map.simulated || r.load.map.cell(own) != null)) MapResult.Loaded(r.load.copy(spotCellId = own)) else r
                 } else r
-                if (withSpot is MapResult.Loaded || result == null) result = withSpot
+                if (withSpot is MapResult.Loaded || result == null) { result = withSpot; MapSession.result = withSpot }
                 nowMs = System.currentTimeMillis()
+                MapSession.nowMs = nowMs
                 delay(REFRESH_MS)
             }
         }
@@ -123,7 +147,7 @@ fun MapScreen(source: AreaMapSource, followed: PrefsFollowedArea?, spotCell: () 
             // Lagos with its grid and boundaries is on screen in every state, with the message on a card over it.
             null -> MapPlaceholder(R.string.map_loading, null)
             MapResult.Empty -> MapPlaceholder(R.string.map_none, R.string.map_none_body)
-            is MapResult.Loaded -> MapContent(r.load, nowMs, followed)
+            is MapResult.Loaded -> MapContent(r.load, nowMs, followed, myPlaces)
         }
     }
 }
@@ -165,7 +189,7 @@ private fun MapPlaceholder(titleRes: Int, bodyRes: Int?) {
 }
 
 @Composable
-private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?) {
+private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?, myPlaces: MyPlacesHub? = null) {
     val map = load.map
     val baseStates = remember(map, nowMs) { CellStates.drawn(map, nowMs) }
     var listView by rememberSaveable { mutableStateOf(false) }
@@ -205,6 +229,27 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
         if (id == null || map.cell(id) != null) null
         else geo?.ring(id)?.let { MapCell(id, places?.wardOfCell(id)?.lgaSlug ?: "", CellState.NO_DATA, null, null, emptyList(), it) }
     }
+    // Saved places (ADR 0065): each one's hexagon outlined with its name, Home included, and found first by the search.
+    val savedPlaces = myPlaces?.controller?.places?.collectAsStateWithLifecycle()?.value.orEmpty()
+    val presetNames = PlacePreset.entries.associateWith { stringResource(presetRes(it)) }
+    val homeLabel = stringResource(R.string.map_place_home)
+    val homeCell = load.spotCellId?.let(DemoAreaMap::h3)
+    val placeHits = remember(savedPlaces, homeCell, presetNames, homeLabel, places) {
+        val home = homeCell?.let { listOf(PlaceHit(homeLabel, it, places?.areaNameForCell(it).orEmpty(), null)) }.orEmpty()
+        home + savedPlaces.map { PlaceHit(it.custom ?: presetNames[it.preset].orEmpty(), it.cell, it.areaName, placeColor(it)) }
+    }
+    val placeOutlines = remember(placeHits, geo) {
+        geo?.let { g -> HexGeoJson.places(placeHits.mapNotNull { h -> g.ring(h.cell)?.let { h.label to it } }) }
+    }
+    val idOf: (String) -> String = { cell -> if (map.simulated) DemoAreaMap.PREFIX + cell else cell }
+    // A saved place the published map does not carry (no data there yet) still gets its hexagon, so it can be opened.
+    val placeExtras = remember(map, geo, savedPlaces) {
+        savedPlaces.mapNotNull { p ->
+            val id = idOf(p.cell)
+            if (map.cell(id) != null || id == load.spotCellId) null
+            else geo?.ring(p.cell)?.let { MapCell(id, places?.wardOfCell(p.cell)?.lgaSlug ?: "", CellState.NO_DATA, null, null, emptyList(), it) }
+        }
+    }
     val lgaLines = remember(geo) { geo?.let { g -> HexGeoJson.lines(g.lgaOutlines.values.flatten()) } }
     val grid = remember(geo) { geo?.let { HexGeoJson.grid(it.cells.values) } }
     val outlines = remember(geo, wardSlug, lgaLines) { wardSlug?.let { geo?.wardOutlines?.get(it) }?.let(HexGeoJson::lines) ?: lgaLines }
@@ -218,9 +263,10 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
     val spot = load.spotCellId?.let { map.cell(it) } ?: spotExtra
     val spotLL = spot?.let(HexGeoJson::centre)
     // The state capsules narrow the map to the states picked, like map layers; none picked shows everything.
-    val shown = remember(map, states, filter, spotExtra) {
+    val shown = remember(map, states, filter, spotExtra, placeExtras) {
         val base = if (filter.isEmpty()) map.cells else map.cells.filter { (states[it.id] ?: it.state) in filter }
-        if (spotExtra != null && (filter.isEmpty() || CellState.NO_DATA in filter)) base + spotExtra else base
+        val extras = listOfNotNull(spotExtra) + placeExtras
+        if (extras.isNotEmpty() && (filter.isEmpty() || CellState.NO_DATA in filter)) base + extras else base
     }
 
     val inset = LocalMapBottomInset.current
@@ -232,9 +278,14 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
     val showCity: (Int) -> Unit = { ms -> fitLagos(controller, geo, density, with(density) { barsHeight.roundToPx() }, with(density) { inset.roundToPx() }, ms) }
     // Open over all of Lagos, then fly down to the spot once the street map is in, like "my location" in a maps app.
     LaunchedEffect(spotLL, geo != null) {
+        // Back from another tab: the camera opened where the person left it (MapSession), so do not fly again.
+        val introKey = spotLL?.let { "${it.lat},${it.lng}" } ?: "none"
+        if (!MapSession.playIntro(introKey)) return@LaunchedEffect
+        if (geo != null) MapSession.introFor = introKey
         showCity(0)
         controller.awaitReady()
-        if (spotLL != null) {
+        // A place opened from Now flies there instead (below).
+        if (spotLL != null && myPlaces?.focus?.value == null) {
             delay(400)
             controller.flyTo(spotLL, SPOT_ZOOM, 2200)
         }
@@ -260,6 +311,28 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
         controller.flyTo(to, SPOT_ZOOM + 0.5, 1200)
     }
 
+    // A saved place: fly to its hexagon, draw its ward and open its sheet.
+    fun goToCell(cell: String) {
+        val id = idOf(cell)
+        val to = geo?.centre(cell) ?: map.cell(id)?.let(HexGeoJson::centre) ?: return
+        listView = false
+        query = ""
+        wardSlug = places?.wardOfCell(cell)?.slug
+        areaPick = null
+        selectedId = id.takeIf { map.cell(it) != null || placeExtras.any { e -> e.id == it } || it == spotExtra?.id }
+        controller.flyTo(to, SPOT_ZOOM + 0.5, 1200)
+    }
+    // A place tapped on Now opens the map on it, once the street map is in and after the opening flight.
+    val focus = myPlaces?.focus?.collectAsStateWithLifecycle()?.value
+    LaunchedEffect(focus, geo != null) {
+        val cell = focus ?: return@LaunchedEffect
+        if (geo == null) return@LaunchedEffect
+        controller.awaitReady()
+        delay(700)
+        goToCell(cell)
+        myPlaces?.consumeFocus()
+    }
+
     // A place chosen with "Use this place" (here or on the Now tab) is selected on the map, ready for "Simulate a blackout here".
     LaunchedEffect(simState.pending, sim) {
         if (!simState.pending || sim == null) return@LaunchedEffect
@@ -277,7 +350,8 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
             cells = shown, states = states, spotId = load.spotCellId, selectedId = selectedId, controller = controller,
             modifier = Modifier.fillMaxSize(), top = barsHeight, bottom = inset,
             description = stringResource(R.string.map_summary, total, out, possible),
-            outlines = outlines, grid = grid,
+            outlines = outlines, grid = grid, places = placeOutlines,
+            startCamera = MapSession.camera, onCamera = { MapSession.camera = it },
             onTap = { id -> areaPick = null; selectedId = id },
         )
         if (map.simulated && !listView && query.isBlank() && selectedId == null && !simState.chosen) {
@@ -316,12 +390,16 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
                 val q = query.trim()
                 if (q.isEmpty()) emptyList() else map.areas.filter { it.name.contains(q, ignoreCase = true) || it.slug.contains(q, ignoreCase = true) }
             }
+            val placeMatches = remember(query, placeHits) {
+                val q = query.trim()
+                if (q.isEmpty()) emptyList() else placeHits.filter { it.label.contains(q, ignoreCase = true) || it.areaName.contains(q, ignoreCase = true) }
+            }
             val wardMatches = remember(query, places) {
                 val q = query.trim()
                 if (q.length < 2 || places == null) emptyList() else places.searchWards(q).take(8)
             }
             if (query.isNotBlank()) {
-                SearchResults(matches, areaStates, wardMatches.map { it.ward }, places, { goToArea(it) }, { goToWard(it) })
+                SearchResults(matches, areaStates, wardMatches.map { it.ward }, places, { goToArea(it) }, { goToWard(it) }, placeMatches, { goToCell(it.cell) })
             } else {
                 if (load.fromCache) {
                     Surface(shape = RoundedCornerShape(Tokens.cornerM), color = LocalStatusColors.current.possible.container) {
@@ -336,12 +414,13 @@ private fun MapContent(load: MapLoad, nowMs: Long, followed: PrefsFollowedArea?)
         }
     }
 
-    val cell = selectedId?.let { map.cell(it) ?: spotExtra?.takeIf { e -> e.id == it } }
+    val cell = selectedId?.let { map.cell(it) ?: spotExtra?.takeIf { e -> e.id == it } ?: placeExtras.firstOrNull { e -> e.id == it } }
     if (cell != null) {
         DaySheet(onDismiss = { selectedId = null }) {
             CellSheet(
                 cell, map, states[cell.id] ?: cell.state, nowMs, load, isSpot = cell.id == load.spotCellId, followedSlug = followedSlug,
                 ward = places?.wardOfCell(DemoAreaMap.h3(cell.id)), places = places,
+                placeLabel = placeHits.firstOrNull { it.color != null && it.cell == DemoAreaMap.h3(cell.id) }?.label,
                 simulate = if (sim != null && replay != null) ({ chooseTarget(cell.id) }) else null, running = running, ranOnce = ranOnce,
                 onFollow = { slug -> followed?.save(slug); followedSlug = slug },
             )
@@ -391,12 +470,31 @@ private fun SearchResults(
     places: Places?,
     onPick: (MapArea) -> Unit,
     onPickWard: (Ward) -> Unit,
+    placeHits: List<PlaceHit> = emptyList(),
+    onPickPlace: (PlaceHit) -> Unit = {},
 ) {
     Surface(shape = RoundedCornerShape(Tokens.cornerL), color = Day.card, shadowElevation = 6.dp, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(vertical = 6.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-            if (matches.isEmpty() && wards.isEmpty()) {
+            if (matches.isEmpty() && wards.isEmpty() && placeHits.isEmpty()) {
                 Text(stringResource(R.string.map_search_none), Modifier.padding(16.dp), style = DayType.subhead, color = Day.muted)
             }
+            if (placeHits.isNotEmpty()) {
+                Text(stringResource(R.string.map_your_places), style = DayType.footnote, color = Day.muted, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp))
+            }
+            placeHits.forEachIndexed { i, h ->
+                if (i > 0) RowDivider(52.dp)
+                Row(
+                    Modifier.fillMaxWidth().clickable { onPickPlace(h) }.heightIn(min = 56.dp).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (h.color != null) PlaceTile(h.label, h.color, 22.dp) else Glyph(R.drawable.ic_sym_home, Day.link, 22.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(h.label, style = DayType.headline, color = Day.ink)
+                        if (h.areaName.isNotEmpty()) Text(h.areaName, style = DayType.subhead, color = Day.muted)
+                    }
+                }
+            }
+            if (placeHits.isNotEmpty() && (matches.isNotEmpty() || wards.isNotEmpty())) RowDivider(0.dp)
             matches.forEachIndexed { i, a ->
                 if (i > 0) RowDivider(52.dp)
                 val worst = worstOf(areaStates.firstOrNull { it.first.slug == a.slug }?.second.orEmpty())
@@ -425,6 +523,9 @@ private fun SearchResults(
         }
     }
 }
+
+/** A saved place as the map shows it: its name, cell and "Ward, LGA". [color] is its tile colour, null for Home. */
+private data class PlaceHit(val label: String, val cell: String, val areaName: String, val color: Color?)
 
 private fun worstOf(list: List<CellState>): CellState =
     listOf(CellState.CONFIRMED, CellState.POSSIBLE, CellState.RESTORED, CellState.NORMAL, CellState.NO_DATA).firstOrNull { it in list } ?: CellState.NO_DATA
@@ -567,6 +668,7 @@ private fun CellSheet(
     running: Boolean,
     ranOnce: Boolean,
     onFollow: (String) -> Unit,
+    placeLabel: String? = null,
 ) {
     val area = map.area(cell.areaSlug)
     val name = area?.name ?: ward?.let { places?.areaName(it) } ?: cell.areaSlug
@@ -574,6 +676,7 @@ private fun CellSheet(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(Modifier.weight(1f)) {
                 if (isSpot) Text(stringResource(R.string.map_your_spot), style = DayType.subhead, color = Day.muted)
+                else if (placeLabel != null) Text(placeLabel, style = DayType.subheadStrong, color = Day.muted)
                 Text(name, style = DayType.title1, color = Day.ink)
                 if (area != null && ward != null) Text(stringResource(R.string.map_sheet_ward, ward.name), style = DayType.subhead, color = Day.muted)
             }

@@ -13,6 +13,7 @@ evaluate(state: EngineState, input: EngineInput, params: Params): { state: Engin
 - Every decision carries an `Explanation` (counts, baseline, probability, thresholds) so the UI can show why.
 - `settle` folds old days into compact state; `removeInstall` implements delete-my-data; `migrate` upgrades stored state.
 - Parameters live in `src/params.ts` (ADR 0005). `assertParams` rejects impossible values. Do not change a threshold without the human.
+- Phone clues (`wifi`, `motion` on an `UNPLUG`) scale a drop's evidence by clamp(motion x wifi, 0.8, 1.5) inside the p-value only; k, n, eligibility and minK never use them (R18, ADR 0064, `src/trust.ts`).
 - Shared types (`EngineEvent`, `Label`, `Context`, `Decision`, `Explanation`) live in `core/shared/src/engine.ts`.
 
 ## Golden fixtures

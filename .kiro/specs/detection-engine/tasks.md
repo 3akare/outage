@@ -86,6 +86,12 @@ Kiro IDE is needed for task 15 (Correctness pass). Everything else can run in Ki
   - Depends on: 15, 16, 17
   - Requirements: R17
 
+## Wave 9 (product owner order, 2026-11-28)
+
+- [x] 19. Phone clues (R18, ADR 0064): `params.trust`, `trust.ts`, `tailReal`, `evidence` in window and explanation, clue code in the stored event. Tests: `test/trust.test.ts`.
+  - Depends on: 13, 14
+  - Requirements: R18
+
 ## Dependency graph
 
 ```mermaid

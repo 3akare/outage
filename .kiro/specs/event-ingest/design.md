@@ -80,6 +80,8 @@ type EventResult    = { seq: number; status: 'accepted'|'duplicate'|'rejected'; 
 type EventsResponse = { results: EventResult[]; retryAfterMs?: number };
 ```
 
+AMENDED 2026-11-28 by ADR 0064: optional `wifi?: 'DROPPED'|'STAYED'|'NONE'` and `motion?: 'STILL'|'MOVED'` on `UNPLUG` and `BATTERY_FULL` only, and `cellSource?: 'HERE'|'SPOT'` on every type (`LABEL` and `REPORT` too). Exact enums: another value is `BAD_FIELD`, a clue key on another type is `UNKNOWN_FIELD`. Fixtures: `core/shared/fixtures/ingest/event-*-clues.json`, `event-*-cellsource.json`, `event-unplug-moved.json`, `events-clue-rejects.json`. `AreaIngestInput` gains `removals?` for a move across parents inside one request.
+
 AMENDED 2026-11-14 by `alerts-and-light-alarm`: the `type` union also includes `'LABEL'` with `refSeq: number` and `answer: 'YES'|'NO'` (strict schema, I8 updated). `LABEL` is uploaded promptly, stored as a row, and passed to the area actor as an engine `Label`.
 
 Headers: `Authorization: Bearer <installToken>`. No cookies. The Worker never reads or logs IP or user agent.

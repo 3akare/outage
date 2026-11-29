@@ -5,6 +5,7 @@ import { applyStateEvent, type InstallState, needsWrite, touchSeen } from '../in
 import { bump, type Counters, dayOf, shouldShed } from '../ingest/budget.ts';
 import type { Tunables } from '../../config.ts';
 import type { DetectionPort, IngestedItem } from '../ingest/ports.ts';
+import type { RemovalRequest } from './members.ts';
 import { SeqWindow } from '../ingest/seqwindow.ts';
 import { HEARTBEAT_ON_BATTERY, isStateType, type EventType, type RejectCode } from '@outage/shared';
 
@@ -28,11 +29,20 @@ export interface AreaEvent {
   answer?: 'YES' | 'NO';
   /** Only the legacy `HEARTBEAT_ON_BATTERY` is carried. Every other reason stays at the Worker edge. */
   reason?: string;
+  /** Phone clues (ADR 0064), UNPLUG and BATTERY_FULL only. `cellSource` stays at the Worker edge. */
+  wifi?: 'DROPPED' | 'STAYED' | 'NONE';
+  motion?: 'STILL' | 'MOVED';
 }
 export interface AreaIngestInput {
   parent: string;
   receiveTimeMs: number;
   events: AreaEvent[];
+  /**
+   * area-cells R5.3 for a move the Worker sees inside one request (ADR 0064): this install's newest event in the request
+   * went to another parent, so this actor forgets the install's membership here and closes its armed interval. Applied
+   * after `events`. Carries the install ID, the old cell, the time and the seq of the newer event only.
+   */
+  removals?: RemovalRequest[];
 }
 export interface AreaResult {
   status: 'accepted' | 'duplicate' | 'rejected';
@@ -355,5 +365,12 @@ function toIngested(ev: AreaEvent): IngestedItem {
     eventTimeMs: ev.eventTimeMs,
     confidence: ev.confidence,
     schedulingDelayMs: ev.schedulingDelayMs,
+    ...clues(ev),
   };
+}
+
+/** The clue fields an event carries, and nothing when it has none, so events of old clients are unchanged. */
+export function clues(ev: Pick<AreaEvent, 'type' | 'wifi' | 'motion'>): { wifi?: AreaEvent['wifi']; motion?: AreaEvent['motion'] } {
+  if (ev.type !== 'UNPLUG' && ev.type !== 'BATTERY_FULL') return {};
+  return { ...(ev.wifi !== undefined ? { wifi: ev.wifi } : {}), ...(ev.motion !== undefined ? { motion: ev.motion } : {}) };
 }

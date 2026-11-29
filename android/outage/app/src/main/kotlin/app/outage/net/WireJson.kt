@@ -36,6 +36,9 @@ object WireJson {
         e.refSeq?.let { parts.add("\"refSeq\":" + it) }
         e.answer?.let { parts.add("\"answer\":" + str(it)) }
         e.kind?.let { parts.add("\"kind\":" + str(it)) }
+        e.wifi?.let { parts.add("\"wifi\":" + str(it)) }
+        e.motion?.let { parts.add("\"motion\":" + str(it)) }
+        e.cellSource?.let { parts.add("\"cellSource\":" + str(it)) }
         sb.append('{').append(parts.joinToString(",")).append('}')
     }
 
@@ -95,5 +98,8 @@ object WireJson {
         refSeq = (m["refSeq"] as Double?)?.toLong(),
         answer = m["answer"] as String?,
         kind = m["kind"] as String?,
+        wifi = m["wifi"] as String?,
+        motion = m["motion"] as String?,
+        cellSource = m["cellSource"] as String?,
     )
 }

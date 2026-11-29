@@ -68,6 +68,9 @@ private const val LAYER_LINE = "outage-line"
 private const val LAYER_SELECTED = "outage-selected"
 private const val LAYER_SPOT_HALO = "outage-spot-halo"
 private const val LAYER_SPOT = "outage-spot-dot"
+private const val SRC_PLACES = "outage-places"
+private const val LAYER_PLACE_LINE = "outage-place-line"
+private const val LAYER_PLACE_LABEL = "outage-place-label"
 
 /** Street level, where hexes are a few hundred metres across. */
 const val SPOT_ZOOM = 13.5
@@ -75,6 +78,17 @@ const val CITY_ZOOM = 10.2
 
 /** Lagos, where the map opens before it knows anything else. */
 val LAGOS = LatLng(6.52, 3.40)
+
+/**
+ * Where the camera was when the person left the Map tab, so coming back opens on the same view instead of all of Lagos.
+ * Plain numbers only: it lives for the process, never on disk.
+ */
+data class SavedCamera(val lat: Double, val lng: Double, val zoom: Double, val bearing: Double)
+
+private fun CameraPosition.toSaved(): SavedCamera? {
+    val t = target ?: return null
+    return SavedCamera(t.latitude, t.longitude, zoom, bearing)
+}
 
 /** Moves the camera of an [OutageMap] from outside: fly to a place, zoom in and out. Safe to call before the map is ready. */
 @Stable
@@ -138,6 +152,7 @@ private fun selectedFilter(id: String?): Expression = Expression.eq(Expression.g
  * [cells] with their drawn [states]; [spotId] gets the blue "you are here" dot; [selectedId] a dark outline.
  * [outlines] is GeoJSON from [HexGeoJson.lines] (LGA or ward boundaries), drawn as a thin dashed line under the labels.
  * [grid] is GeoJSON from [HexGeoJson.grid]: every hex of Lagos as thin lines, under the outlines.
+ * [places] is GeoJSON from [HexGeoJson.places]: saved places, drawn as a dark outline with their name on top (ADR 0065).
  * [top] and [bottom] are how much of the map other things cover (the search bar, the sheet), so the camera centres
  * places in the part people can see. [onTap] gets the tapped cell id, or null for a tap on no cell.
  */
@@ -155,19 +170,25 @@ fun OutageMap(
     description: String = "",
     outlines: String? = null,
     grid: String? = null,
+    places: String? = null,
+    startCamera: SavedCamera? = null,
+    onCamera: ((SavedCamera) -> Unit)? = null,
     onTap: (String?) -> Unit = {},
 ) {
     val context = LocalContext.current
     val colors = LocalStatusColors.current.map
     val density = LocalDensity.current
     val tap by rememberUpdatedState(onTap)
+    val saveCamera by rememberUpdatedState(onCamera)
     var style by remember { mutableStateOf<Style?>(null) }
     // MapLibre must be initialised before the first MapView. No key: OpenFreeMap needs none.
     val mapView = remember {
         MapLibre.getInstance(context.applicationContext)
         // Lagos from the very first frame: the camera and the minimum zoom are set before any style or tile loads, so the
         // world (0, 0, zoom 0) never shows. The website does the same (LAGOS_BOUNDS in web/public/js/app.js).
-        val open = CameraPosition.Builder().target(MlLatLng(LAGOS_BOUNDS.centre.lat, LAGOS_BOUNDS.centre.lng)).zoom(LAGOS_OPEN_ZOOM).build()
+        // Coming back to the tab: open where the person left the camera, so nothing jumps.
+        val open = startCamera?.let { c -> CameraPosition.Builder().target(MlLatLng(c.lat, c.lng)).zoom(c.zoom).bearing(c.bearing).build() }
+            ?: CameraPosition.Builder().target(MlLatLng(LAGOS_BOUNDS.centre.lat, LAGOS_BOUNDS.centre.lng)).zoom(LAGOS_OPEN_ZOOM).build()
         val options = MapLibreMapOptions.createFromAttributes(context).camera(open).minZoomPreference(LAGOS_MIN_ZOOM)
         MapView(context, options).apply { onCreate(null) }
     }
@@ -196,6 +217,7 @@ fun OutageMap(
         onDispose {
             context.unregisterComponentCallbacks(memory)
             lifecycle.removeObserver(observer)
+            controller.map?.cameraPosition?.toSaved()?.let { saveCamera?.invoke(it) }
             if (resumed) mapView.onPause()
             if (started) mapView.onStop()
             mapView.onDestroy()
@@ -220,6 +242,7 @@ fun OutageMap(
                 s.addSource(GeoJsonSource(SRC_SPOT, HexGeoJson.point(null)))
                 s.addSource(GeoJsonSource(SRC_OUTLINE, HexGeoJson.lines(emptyList())))
                 s.addSource(GeoJsonSource(SRC_GRID, HexGeoJson.lines(emptyList())))
+                s.addSource(GeoJsonSource(SRC_PLACES, HexGeoJson.places(emptyList())))
                 val gridLine = LineLayer(LAYER_GRID, SRC_GRID).withProperties(
                     PropertyFactory.lineColor(Tokens.Colors.ink.toArgb()),
                     PropertyFactory.lineWidth(byZoom(8 to 0.5, 11 to 0.8, 14 to 1.2)),
@@ -244,8 +267,14 @@ fun OutageMap(
                     PropertyFactory.lineColor(Tokens.Colors.ink.toArgb()),
                     PropertyFactory.lineWidth(3.5f),
                 )
+                val placeLine = LineLayer(LAYER_PLACE_LINE, SRC_PLACES).withFilter(Expression.eq(Expression.geometryType(), "Polygon")).withProperties(
+                    PropertyFactory.lineColor(Tokens.Colors.ink.toArgb()),
+                    PropertyFactory.lineWidth(byZoom(9 to 1.2, 13 to 2.4, 16 to 3.2)),
+                    PropertyFactory.lineOpacity(0.85f),
+                    PropertyFactory.lineDasharray(arrayOf(1.2f, 0.8f)),
+                )
                 val firstLabel = s.layers.firstOrNull { it is SymbolLayer }?.id
-                for (layer in listOf(fill, line, gridLine, outline, selected)) {
+                for (layer in listOf(fill, line, gridLine, outline, selected, placeLine)) {
                     if (firstLabel != null) s.addLayerBelow(layer, firstLabel) else s.addLayer(layer)
                 }
                 s.addLayer(
@@ -263,9 +292,24 @@ fun OutageMap(
                         PropertyFactory.circleStrokeWidth(3f),
                     ),
                 )
+                // The names of saved places sit above everything, in the style's own font, with a white halo.
+                s.addLayer(
+                    SymbolLayer(LAYER_PLACE_LABEL, SRC_PLACES).withFilter(Expression.eq(Expression.geometryType(), "Point")).withProperties(
+                        PropertyFactory.textField(Expression.get(HexGeoJson.PROP_LABEL)),
+                        PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
+                        PropertyFactory.textSize(byZoom(9 to 11, 13 to 13, 16 to 15)),
+                        PropertyFactory.textColor(Tokens.Colors.ink.toArgb()),
+                        PropertyFactory.textHaloColor(android.graphics.Color.WHITE),
+                        PropertyFactory.textHaloWidth(2f),
+                        PropertyFactory.textAllowOverlap(true),
+                        PropertyFactory.textIgnorePlacement(true),
+                    ),
+                )
                 style = s
                 controller.ready(map)
             }
+            // Remember the view each time the camera settles, so leaving the tab keeps it (see MapSession).
+            map.addOnCameraIdleListener { map.cameraPosition.toSaved()?.let { c -> saveCamera?.invoke(c) } }
             map.addOnMapClickListener { point ->
                 val screen = map.projection.toScreenLocation(point)
                 val hit = map.queryRenderedFeatures(screen, LAYER_FILL).firstOrNull()
@@ -297,6 +341,9 @@ fun OutageMap(
     }
     LaunchedEffect(style, outlines) {
         style?.getSourceAs<GeoJsonSource>(SRC_OUTLINE)?.setGeoJson(outlines ?: HexGeoJson.lines(emptyList()))
+    }
+    LaunchedEffect(style, places) {
+        style?.getSourceAs<GeoJsonSource>(SRC_PLACES)?.setGeoJson(places ?: HexGeoJson.places(emptyList()))
     }
     LaunchedEffect(style, grid) {
         style?.getSourceAs<GeoJsonSource>(SRC_GRID)?.setGeoJson(grid ?: HexGeoJson.lines(emptyList()))

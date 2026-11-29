@@ -47,3 +47,27 @@ export function tail(k: number, mu: number): number {
   }
   return Math.min(1, sum);
 }
+
+/**
+ * P(X >= s | mu) extended to a real s >= 0 (ADR 0064): the regularized lower incomplete gamma P(s, mu), which equals
+ * tail(k, mu) at every integer k and decreases in s. Same upward series as tail(): mu^s e^-mu sum mu^j / Gamma(s+j+1).
+ * An integer s takes tail() itself, so results without clues are bit-identical.
+ */
+export function tailReal(s: number, mu: number): number {
+  if (!(s >= 0) || !Number.isFinite(s)) throw new RangeError('s must be a finite number >= 0');
+  if (Number.isInteger(s)) return tail(s, mu);
+  if (!(mu >= 0) || !Number.isFinite(mu)) throw new RangeError('mu must be a finite number >= 0');
+  if (mu === 0) return 0;
+  const first = Math.exp(-mu + s * Math.log(mu) - lnGamma(s + 1));
+  if (first < 1e-300) return s > mu ? 0 : 1;
+  let term = first;
+  let sum = 0;
+  let i = s;
+  for (let guard = 0; guard < 1_000_000; guard++) {
+    sum += term;
+    i += 1;
+    term *= mu / i;
+    if (i > mu && term < sum * 1e-17) break;
+  }
+  return Math.min(1, sum);
+}
