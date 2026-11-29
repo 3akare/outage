@@ -858,3 +858,17 @@ Each entry says what was done and which spec, steering, hook, skill or agent sha
 - Boundary data is GRID3 Operational Wards v4.0 on HDX (ADR 0056), so the pack does not call it "UN HDX".
 - Shaped by: the `pitch-writer` agent rules (claims cite sources), `.kiro/steering/product.md` (no over-claiming), the Kiroween rules page.
 - Gaps left for the human are listed at the end of `how-kiro-was-used.md` and in `human-checklist.md`.
+
+## 2026-11-28 My places (ADR 0065)
+- Home plus up to four more places (Work, Parents, School, Shop or a custom name of up to 24 characters), each a cell and "Ward, LGA" in `my_places`. Delete my data clears it and lists followed place cells in the server delete.
+- Now: "Your places" under the Home hero, one row per place with its state from the same map source as the Map tab ("No data yet" under 3 phones), tap opens the Map on that hexagon; "Add another place?" card with one-tap chips on first visit.
+- Bells follow and unfollow each place's cell with the existing follow API; failed calls retry from Now's refresh loop.
+- Settings "Your spot" is now "Your places" (Home card, list, add, rename, change area, remove with Undo). Map outlines saved places with their name and lists them first in search.
+- Tests: `MyPlacesTest`, `MyPlacesControllerTest`; screenshots `docs/visual/android-now-places*.png`, `android-places-*.png`, `android-place-page.png`.
+
+## 2026-11-28 Docs and copy match Where I charge, clues, My places and the Map tab state (ADR 0063 to 0066)
+- Android strings `spot_privacy`, `setup_area_body` and `place_lga_body` no longer claim the app never reads location: picking reads none; Where I charge, if on, reads it once at plug-in and keeps only the block. First-run KDoc in `ui/CommonScreens.kt` fixed the same way.
+- ADR 0056 decision 5 amended by note (ADR 0063). New ADR 0066 records the Map tab keeping its camera, map and picked hex (`MapSession`, commit 0acae95).
+- Specs amended 2026-11-28: `onboarding` R3.10 to R3.12, R12.4; `sensor-android` R12.3; `app-shell` R2.7, R4.4, R5.5; `app-map-insights` R1.11, R1.12, R4.5; `.kiro/specs/README.md` amendments table. Traceability rows for `CellLocatorTest`, `CluesTest`, `HereRecorderTest`, `R12_manifest_privacy_check`, `MyPlacesTest`, `MyPlacesControllerTest`, `MyPlacesScreenshotTest`, `MapSessionTest`.
+- READMEs, `docs/status.md`, `docs/probe-checklist.md` and website copy checked against the code. No behaviour changed.
+- Shaped by: `privacy.md` and `copy.md` steering, spec-lint, the agent resource budget test.

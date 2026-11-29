@@ -113,24 +113,43 @@ private fun AboutLine(icon: Int, color: androidx.compose.ui.graphics.Color, text
 /**
  * First run (ADR 0050, ADR 0054, ADR 0056): one welcome screen. The street map of Lagos sits in a rounded card at the top;
  * under it the promise, one privacy line and the actions. "Choose my area" records consent and opens [PlacePicker]: local
- * government, ward, and the hexagon for a large ward. No location is read and no location permission exists. Then the
- * phone asks for notifications where it needs to. "Not now" skips the area. Either way the app opens on Now. [finish]
+ * government, ward, and the hexagon for a large ward. Picking the spot reads no location. After the pick, the opt-in
+ * "Where I charge" card (ADR 0063) may ask for location, read only once at each plug-in. Then the phone asks for
+ * notifications where it needs to. "Not now" skips the area. Either way the app opens on Now. [finish]
  * records consent; [save] stores the picked cell and its name; [onDone] gets the saved "Ward, LGA", or null when skipped.
  */
 @Composable
-fun FirstRunScreen(finish: () -> Boolean, save: (PlacePick) -> Boolean, onDone: (String?) -> Unit, onTryJudge: (() -> Unit)? = null) {
+fun FirstRunScreen(
+    finish: () -> Boolean,
+    save: (PlacePick) -> Boolean,
+    onDone: (String?) -> Unit,
+    onTryJudge: (() -> Unit)? = null,
+    /** ADR 0063: after the spot is picked, the "Count my phone where I charge it" card; gets true after Allow. Null skips it. */
+    chargeChoice: ((Boolean) -> Unit)? = null,
+) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    var saved by remember { mutableStateOf<String?>(null) }
+    var askingWhere by rememberSaveable { mutableStateOf(false) }
+    var saved by rememberSaveable { mutableStateOf<String?>(null) }
     // https://developer.android.com/training/permissions/requesting (POST_NOTIFICATIONS is a runtime permission from API 33)
     val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onDone(saved) }
     fun next(area: String?) {
         saved = area
         if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else onDone(area)
     }
+    if (askingWhere) {
+        // One clear opt-in, never a cold system prompt (ADR 0063). Either answer goes on to notifications.
+        ChargePlaceOptIn { wanted -> chargeChoice?.invoke(wanted); askingWhere = false; next(saved) }
+        return
+    }
     if (picking) {
         Box(Modifier.fillMaxSize().background(Day.page).systemBarsPadding()) {
             PlacePicker(
-                onPicked = { pick -> if (save(pick)) { picking = false; next(pick.areaName) } },
+                onPicked = { pick ->
+                    if (save(pick)) {
+                        picking = false
+                        if (chargeChoice != null) { saved = pick.areaName; askingWhere = true } else next(pick.areaName)
+                    }
+                },
                 onExit = { picking = false },
             )
         }

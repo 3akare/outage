@@ -12,6 +12,13 @@ export type EngineEvent = {
   eventTimeMs: number;
   confidence: Confidence;
   schedulingDelayMs?: number | null;
+  /**
+   * Phone clues on an UNPLUG (ADR 0064, detection-engine R18). Optional; absent means "no clue" and the engine behaves
+   * exactly as before. They only scale the drop's evidence inside the window statistic, within a cap; they never change
+   * k, n, eligibility or the minimum k of a level. Clues on other event types are accepted and ignored.
+   */
+  wifi?: 'DROPPED' | 'STAYED' | 'NONE';
+  motion?: 'STILL' | 'MOVED';
   /** Simulated events are counted and ignored by the engine (R14). */
   simulated?: boolean;
 };
@@ -44,6 +51,12 @@ export type Explanation = {
   lambdaPerSec: number;
   muValue: number;
   p: number;
+  /**
+   * Clue-weighted drop count the p-value was computed from (ADR 0064, R18), present only when it differs from k.
+   * Recompute: p = P(X >= evidence | Poisson muValue), the regularized incomplete gamma for a non-integer value.
+   * An aggregate number: never per install, never a clue itself.
+   */
+  evidence?: number;
   windowMs: number;
   thresholds: Thresholds;
   raisedBy?: HintKind;

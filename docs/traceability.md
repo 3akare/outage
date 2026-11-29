@@ -24,6 +24,8 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/` (`SensorCoreTes
 | R8.4, R10.4 | - | `R8_blocked_receiver_is_reported` | 10 | passing |
 | R12 | - | `R12_delete_all_data_erases_everything`, `R12_manifest_privacy_check` | 11 | passing |
 | R9, R11 | - | `R9_contract_enum_names_match_shared_fixture`, `core/shared/test/sensor.test.ts` | 2 | passing |
+| R12.3 (ADR 0063) | - | `CellLocatorTest` (point-in-hexagon over the 4,968 land cells, lagoon and outside give none), `CluesTest` (Wi-Fi timing table, still or moved, fix policy rejects mock and rough fixes, Settings states), `HereRecorderTest` (one read at plug-in, cell fixed at event time, 15 s hold, clues off and JOB events send nothing, delete clears the side table) | - | passing (`android/outage/app/src/test/kotlin/app/outage/here/`) |
+| R12.1, R12.3 (ADR 0063) | - | `R12_manifest_privacy_check` (no background location), `MD4_location_is_read_only_by_the_charging_cell_reader` (location and accelerometer only in `here/`, no Play services location) | - | passing (`SensorControllerTest.kt`, `android/outage/app/src/test/kotlin/app/outage/shell/MaterialShellTest.kt`) |
 
 ## event-ingest
 
@@ -40,6 +42,8 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/` (`SensorCoreTes
 | R11 | I9 | `I9_write_behind_state` | 7 | test written (`web/test/core.test.ts`) |
 | R7, R8, R12.1 | - | `web/test/integration.test.ts` (Workers runtime) | 8 | test written |
 | R12, R13 | - | `web/test/delete.test.ts` | 9 | test written |
+| R1.6 (ADR 0064) | I8 | clue and cell-source fixtures, `I8_strict_schema` enum cases, `events-clue-rejects.json` | - | passing (`core/shared/test/clues.test.ts`) |
+| R1.6, R1.7 (ADR 0064) | - | clues forwarded, `cellSource` dropped, unknown value `BAD_FIELD`, `movesInRequest`, removal sent to the older parent | - | passing (`web/test/area-moves-clues.test.ts`) |
 | R2, R9, R12 | I7 | `I1_register_parses_install_id_and_token`, `I7_events_ok_retry_and_auth_header`, `I7_sensor_outbox_adds_cell_and_waits_without_one`, `I7_uploader_drains_sensor_end_to_end`, `R12_delete_refuses_malformed_ids` (`android/outage/app/src/test/kotlin/app/outage/net/IngestApiTest.kt`) | 10 | passing |
 
 ## station-mode
@@ -80,6 +84,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R3.5, R4.3, R8 | D4 | `D4_labels` | 7 | planned |
 | R16 | D5 | `D5_settle_equivalence` | 14 | planned |
 | R12.3 | D6 | `D6_push_once` | 13 | planned |
+| R18 (ADR 0064) | - | `R18_clues_absent_is_old_behaviour`, `R18_still_or_dropped_can_only_raise_confidence`, `R18_moved_can_only_lower_weight_never_eligibility`, `R18_clues_never_lift_k`, `R18_worked_example`, `R18_explanation_recomputes`, `R18_tailReal_*`, `R18 P3 P4 with clues` | 19 | passing (`core/detection/test/trust.test.ts`) |
 
 ## area-cells
 
@@ -97,6 +102,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R3.2, R5 | A10 | `A10_move_closes_old_cell` | 3 | test written (`web/test/area-members.test.ts`) |
 | R12 | A11 | `A11_delete_removes_install` | 9 | test written (`web/test/area-reducer.test.ts`) |
 | R11 | A12 | `A12_deferred_evaluation_equivalence` | 9 | test written (`web/test/area-reducer.test.ts`) |
+| R3, R5.1, R5.3, R5.4 (ADR 0064) | A10 | `A10_move_closes_old_cell` (commute, mid-session cell change, one cell open at a time), REPLUG after a move, cross-parent removal with seq | - | passing (`web/test/area-moves-clues.test.ts`) |
 
 ## alerts-and-light-alarm
 
@@ -114,6 +120,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/SensorCoreTest.kt
 | R1.4, R3 | L10 | `L10_replay_equivalence` | 3 | test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmPolicyTest.kt`) |
 | R1.2, R9 | L11 | `L11_channel_config` | 4 | test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmAdaptersTest.kt`) |
 | R5, R6.1, R6.2, R7, R9 | L13 | `FollowTest` (request shape against the shared schema, quiet window wrap) | 8 | test written (`android/outage/app/src/test/kotlin/app/outage/net/FollowTest.kt`) |
+| R6.10, R10.2 (ADR 0064) | - | several follows per install, cap 5 (409 `follow_limit`), delete with several cells clears every shard | - | passing (`web/test/follows-many.test.ts`, `alerts-sql.test.ts`) |
 | all | L14 | `simulated_outage_push_plan` | 9 | done (`tools/sim/test/push-plan.test.ts`) |
 | R6.6, R10.5 | L12 | `L12_string_pack` | 2, 6 | server texts tested in `web/test/alerts-planner.test.ts`; Android test written (`android/outage/app/src/test/kotlin/app/outage/alarm/AlarmStringPackTest.kt`) |
 
@@ -154,6 +161,7 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R10 | O8 | `O8_reonboarding_skips` | 3 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/OnboardingFlowTest.kt`) |
 | R6.5 | O9 | `alarmCheckListsEveryFactAndHidesRegisteredWhenTrue` | 6 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/SpotAndChecksTest.kt`) |
 | R3.2, R3.4, R3.8 | O10 | `firstResultWins`, `mockedPositionAsksForConfirmation` | 5 | test written (`android/outage/app/src/test/kotlin/app/outage/onboarding/SpotAndChecksTest.kt`) |
+| R3.10, R3.11, R12.4 (ADR 0056, ADR 0063) | - | `MD4_first_run_asks_only_notifications_and_picks_the_area_by_lga_and_ward`, `MD4_location_is_read_only_by_the_charging_cell_reader` | - | passing (`android/outage/app/src/test/kotlin/app/outage/shell/MaterialShellTest.kt`) |
 
 ## web-and-area-pages
 
@@ -226,6 +234,8 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R5 | AS6 | `AS6_delete_all` | 7 | test written (`android/outage/app/src/test/kotlin/app/outage/shell/DeleteRegistryTest.kt`) |
 | R7 | AS7 | `AS7_strings` | 4 | test written (`android/outage/app/src/test/kotlin/app/outage/shell/StringPackTest.kt`) |
 | R6.3 | AS8 | device check | 8 | checklist written (`docs/probe-checklist.md`, "App shell check") |
+| R2.7, R4.4, R5.5 (ADR 0065) | - | `MyPlacesTest` (Home plus four, no repeat, labels, no coordinates stored, statuses from the map rule), `MyPlacesControllerTest` (bell follows and unfollows, offline retry, Home's follow kept, delete clears), `MyPlacesScreenshotTest` (Now with places, first-visit nudge, Settings Your places, place page) | - | passing (`android/outage/app/src/test/kotlin/app/outage/places/`, `android/outage/app/src/test/kotlin/app/outage/ui/MyPlacesScreenshotTest.kt`); the 409 `follow_limit` message (`R.string.follow_limit`) has no phone test |
+| R4.4, R5.5 (ADR 0063) | - | `settings_state_table` (`CluesTest`), `delete_clears_the_side_table_and_the_session` (`HereRecorderTest`) | - | passing (`android/outage/app/src/test/kotlin/app/outage/here/`) |
 
 ## app-map-insights
 
@@ -249,6 +259,8 @@ legacy battery heartbeat (`web/test/legacy-heartbeat.test.ts`) and a legacy `pai
 | R12.1, R12.2 | AS1 | `AS1_start_routing_parses_known_routes` (insights) | 10 | test written (`RoutingTest.kt`) |
 | R12.3 | AS7 | `AS7_strings_*` | 10 | test written (`StringPackTest.kt`) |
 | R1, R3, R6.1, R6.3, R7, R8 | - | drawing, gestures, TalkBack | 7 to 10, 12 | screens built (`ui/MapScreen.kt`, `ui/InsightsScreen.kt`, `ui/charts/`); emulator check is task 12 |
+| R1.11 (ADR 0065) | - | `mapOutlinesCarryTheNameOnARingAndAPoint` | - | passing (`android/outage/app/src/test/kotlin/app/outage/places/MyPlacesTest.kt`) |
+| R1.12, R4.5 (ADR 0066) | - | `first_visit_plays_the_opening_flight`, `coming_back_keeps_the_camera_and_does_not_fly_again`, `a_new_spot_flies_again`, `delete_my_data_forgets_the_view` | - | passing (`android/outage/app/src/test/kotlin/app/outage/ui/MapSessionTest.kt`) |
 
 <!-- BEGIN GENERATED: detection properties (.kiro/scripts/traceability.mjs) -->
 ## Detection properties P1 to P12 (generated)

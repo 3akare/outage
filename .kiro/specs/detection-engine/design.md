@@ -59,6 +59,9 @@ type Params = {
 };
 ```
 
+### 3.1 Trust (R18, ADR 0064)
+`params.trust` (defaults and ranges in `src/params.ts`). A drop's trust is clamp(motion x wifi, floor, ceiling) (`src/trust.ts`). A window's `evidence` sums the trust of each counted install's earliest drop; p = `tailReal(evidence, mu)`, equal to `tail(k, mu)` when there are no clues. Level gates use the integer k. A clue is stored as an optional sixth tuple element on `UNPLUG`; `STATE_VERSION` stays 1. `W` stays 90 s.
+
 ## 4. Algorithm (reference sweep)
 
 Notation: events sorted by the total order `(timeMs, installId, seq)`.

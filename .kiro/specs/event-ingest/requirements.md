@@ -27,6 +27,8 @@ It does not decide whether an outage happened. That belongs to `detection-engine
 3. IF `cell` is not a valid H3 index at resolution 8, THEN THE Ingest API SHALL reject the event with code `BAD_CELL`.
 4. THE schema SHALL live once in `core/shared`, and contract fixtures in `core/shared/fixtures/` SHALL cover it. The Worker tests (Vitest) and the app tests (JUnit) SHALL both read those fixtures.
 5. THE Ingest API SHALL NOT accept any wall-clock timestamp from the phone.
+6. AMENDED 2026-11-28 (ADR 0064): `UNPLUG` and `BATTERY_FULL` events MAY also carry `wifi` (`DROPPED`, `STAYED`, `NONE`) and `motion` (`STILL`, `MOVED`); every event type, `LABEL` and `REPORT` included, MAY carry `cellSource` (`HERE`, `SPOT`). A value outside these enums SHALL be rejected with `BAD_FIELD`; `wifi` or `motion` on another type SHALL be rejected with `UNKNOWN_FIELD`. Events without the fields SHALL validate exactly as before. `wifi` and `motion` SHALL reach the area actor and the engine (detection-engine R18); `cellSource` SHALL NOT leave the Worker edge.
+7. AMENDED 2026-11-28 (ADR 0064): `cell` is the cell where the phone was charging and MAY differ between events of one install. WHEN one request holds events from more than one res-7 parent, THE Worker SHALL send each parent other than the one of the newest event a removal request (install ID, old cell, time and seq of the newest event) with its events (area-cells R5.3).
 
 ### R2 Registration and install token
 **User story:** As an operator, I want installs proven to be server-issued, so that a stranger cannot cheaply fake a crowd.

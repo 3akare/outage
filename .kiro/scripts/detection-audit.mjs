@@ -11,7 +11,7 @@ import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** Approved values. Source: brief Part G, ADR 0005. Changing one needs the human. */
+/** Approved values. Source: brief Part G, ADR 0005, ADR 0064 (trust). Changing one needs the human. */
 export const APPROVED = {
   windowMs: 90000,
   minK: [2, 3],
@@ -31,6 +31,14 @@ export const APPROVED = {
   staleArmedMs: 604800000,
   horizonMs: 648000000,
   minArmedForConfirm: 3,
+  // Phone-clue trust (detection-engine R18, ADR 0064), ordered by the product owner on 2026-11-28.
+  still: 1.25,
+  moved: 0.8,
+  wifiDropped: 1.5,
+  wifiStayed: 1,
+  wifiNone: 1,
+  floor: 0.8,
+  ceiling: 1.5,
 };
 
 const FORBIDDEN = [

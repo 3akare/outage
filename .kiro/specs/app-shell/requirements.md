@@ -33,6 +33,7 @@ Single-player value comes first (`product.md`): the home screen must be useful w
 4. THE Home screen SHALL show today's power hours from the Power Log feature when it exists, and SHALL hide that card when it does not.
 5. THE Home screen SHALL show a Light Alarm control that names its state (off, waiting for power, ringing) and opens the alarm feature.
 6. THE Home screen SHALL label any simulated data "Simulated" (`demo-mode.md`).
+7. ADDED 2026-11-28 (ADR 0065): WHEN the spot is chosen and the person has saved places, THE Home (Now) screen SHALL show a "Your places" group: each place with its name, "Ward, LGA", a power state chip from the same map data as the Map tab ("No data yet" or "Under 3 phones here" when there is none) and its alert bell. Until a place is added or the card is closed, it SHALL offer "Add another place?" (Work, Parents, Other).
 
 ### R3 Navigation
 1. THE shell SHALL provide a bottom navigation bar with five destinations: Home, Log, Area, Insights, Settings (Insights added by `app-map-insights`).
@@ -45,12 +46,14 @@ Single-player value comes first (`product.md`): the home screen must be useful w
 1. THE Settings screen SHALL list: Light Alarm settings, notifications, battery setup (re-run the maker steps), followed area, language, share anonymous diagnostics, delete my data, about and privacy.
 2. Each item SHALL open the owning feature's screen, or show "Coming soon" when the feature is not built.
 3. THE Settings screen SHALL show the app version and the install's short alias (never the install ID).
+4. AMENDED 2026-11-28 (ADR 0063, ADR 0065): "followed area" is now "Your places" (Home plus up to four more; feature key `followed_area` kept). The "This phone" group SHALL also list "Where I charge" (On, Approximate only, Off, or Blocked in system settings, with a link to the app's system settings when blocked or approximate) and "Extra clues" (Wi-Fi and movement, on by default).
 
 ### R5 Delete my data
 1. WHEN the user chooses "Delete my data", THE shell SHALL ask for confirmation with a plain description of what is deleted.
 2. WHEN confirmed, THE shell SHALL call each registered feature's delete function and the server delete call (`event-ingest` R12), and SHALL then return to onboarding.
 3. IF the server call fails, THEN THE shell SHALL still delete everything on the phone, SHALL keep the pending server request, and SHALL retry it when a network is available.
 4. THE shell SHALL show "Deleted" only after the phone side is empty.
+5. AMENDED 2026-11-28 (ADR 0063, ADR 0065, ADR 0066): the phone side SHALL include `my_places` (the cells of followed places are sent in the server delete's cell list), `outage_here.db` and `here_prefs`, and the Map tab's kept view and map data.
 
 ### R6 Theme and accessibility
 1. THE shell SHALL use one Material 3 theme with light and dark colour schemes that follow the system setting.

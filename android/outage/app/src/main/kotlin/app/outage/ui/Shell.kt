@@ -70,9 +70,12 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
     }
 
     val snackbar = remember { SnackbarHostState() }
+    val settingsCtx = androidx.compose.ui.platform.LocalContext.current
     val spotSavedIn = stringResource(R.string.first_run_spot_saved_in)
     val spotLater = stringResource(R.string.first_run_spot_later)
     val scope = rememberCoroutineScope()
+    // The Map tab keeps its picked hex, search text and list/map choice while another tab is open (rememberSaveable state).
+    val mapState = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
 
     Scaffold(
         containerColor = Day.page,
@@ -105,6 +108,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                         scope.launch { snackbar.showSnackbar(message) }
                     },
                     onTryJudge = { shell.go(Route.Feature(FeatureRegistry.JUDGE)) },
+                    chargeChoice = graph.chargePlaceChoice,
                 )
                 Route.Home -> HomeScreen(
                     home, homeScroll, demo = BuildConfig.API_BASE.isBlank(),
@@ -113,8 +117,15 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                     onOpenMap = { shell.tab(Route.Map) },
                     // A spot from the old area map that is not a Lagos ward cell counts as not chosen (ADR 0056).
                     spotName = { graph.onboarding.load()?.takeUnless { SpotUpgrade.needsRepick(it, PlacesAssets.cachedPlaces()) }?.areaName },
+                    // My places (ADR 0065): a place opens the Map tab on its hexagon; adding uses the same picker as Home.
+                    myPlaces = graph.myPlaces,
+                    onOpenPlace = { p -> graph.myPlaces?.focusOnMap(p.cell); shell.tab(Route.Map) },
+                    onAddPlace = { preset -> shell.go(Route.Feature(addPlaceKey(preset))) },
+                    onEditPlaces = { shell.go(Route.Feature(PLACES_KEY)) },
                 )
-                Route.Map -> graph.features.get(FeatureRegistry.AREA)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_map, null)
+                Route.Map -> mapState.SaveableStateProvider("map") {
+                    graph.features.get(FeatureRegistry.AREA)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_map, null)
+                }
                 Route.History -> graph.features.get(FeatureRegistry.LOG)?.screen?.invoke() ?: ComingSoonScreen(R.string.nav_history, null)
                 Route.Settings -> SettingsScreen(
                     versionName = BuildConfig.VERSION_NAME,
@@ -123,6 +134,7 @@ fun Shell(graph: ShellGraph, shell: ShellViewModel) {
                     deleting = shell.deleting,
                     onOpen = { key -> shell.go(Route.Feature(key)) },
                     onDeleteConfirmed = shell::deleteMyData,
+                    valueRes = { key -> graph.settingsValue(settingsCtx, key) },
                 )
                 is Route.Feature -> {
                     val feature = graph.features.get(current.key)

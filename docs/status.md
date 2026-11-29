@@ -11,6 +11,8 @@ Redesign (2026-11-22): spec `ux-redesign` and ADRs 0026 to 0028 written. Web bec
 
 Design (2026-11-24, ADR 0048 to 0051, spec `material-redesign`): the map is a real rotating globe on both platforms, one dark palette from one token file, new mark (white ring, yellow bolt), Material skill removed, `/app/simulate` is the Android app in the browser (`/app` redirects), first run asks location (optional), Home is a full-screen map with a sheet, bar is Insights, Home, Settings. Left: device screenshots (task 7).
 
+Today (2026-11-28, ADR 0063 to 0066): Where I charge (opt-in, one location read at plug-in, only the block kept, never background location), Wi-Fi and movement clues (Extra clues, on by default; server trust capped 0.8 to 1.5, never changes k), My places (Home plus four, follows capped at 5 per install, 409 `follow_limit`), and the Map tab keeps its view across tab switches. Docs, specs and copy updated to match. Not pushed: GitHub push is blocked (account suspended); 19+ commits wait locally on `ccr-0ae78894-zzwjga`.
+
 Layout (2026-11-24, ADR 0047): `android/outage` and `android/probe`, `web` (`api`, `landing`, `ui`, `areas`), `core/detection` and `core/shared`. Old paths in the log and older ADRs translate through ADR 0047.
 
 ## Live

@@ -9,6 +9,7 @@ import {
   type StoredEvent,
   type StoredLabel,
 } from './types.ts';
+import { clueCode } from './trust.ts';
 
 const MAX_ABS_TIME = 1e13;
 const TYPE_CODE: Record<string, number> = { ARMED: 0, DISARMED: 1, UNPLUG: 2, BATTERY_FULL: 3, REPLUG: 4 };
@@ -38,6 +39,10 @@ export function eventProblem(e: unknown): string | null {
     return 'schedulingDelayMs must be null or a number >= 0';
   }
   if (o.simulated !== undefined && typeof o.simulated !== 'boolean') return 'simulated must be a boolean';
+  if (o.wifi !== undefined && o.wifi !== 'DROPPED' && o.wifi !== 'STAYED' && o.wifi !== 'NONE') {
+    return 'wifi must be DROPPED, STAYED or NONE';
+  }
+  if (o.motion !== undefined && o.motion !== 'STILL' && o.motion !== 'MOVED') return 'motion must be STILL or MOVED';
   return null;
 }
 
@@ -51,13 +56,12 @@ export function labelProblem(l: unknown): string | null {
   return null;
 }
 
-export const packEvent = (e: EngineEvent): StoredEvent => [
-  e.seq,
-  TYPE_CODE[e.type],
-  e.eventTimeMs,
-  e.confidence === 'LOW' ? 1 : 0,
-  e.schedulingDelayMs ?? null,
-];
+/** The clue code is stored only on an UNPLUG that carried one, so a state without clues is byte-identical to before. */
+export const packEvent = (e: EngineEvent): StoredEvent => {
+  const out: StoredEvent = [e.seq, TYPE_CODE[e.type], e.eventTimeMs, e.confidence === 'LOW' ? 1 : 0, e.schedulingDelayMs ?? null];
+  const clue = e.type === 'UNPLUG' ? clueCode(e) : 0;
+  return clue === 0 ? out : [...out, clue];
+};
 
 export const compareStored = (a: StoredEvent, b: StoredEvent): number => a[2] - b[2] || a[0] - b[0];
 

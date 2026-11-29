@@ -39,6 +39,10 @@ Bugfix Specs (`bugfix-YYYYMMDD-<slug>`) are added by the daily field run and by 
 | No prompt or alarm in Station mode | `alerts-and-light-alarm` | `station-mode` R2.6 |
 | `beginSelfTest`, `PlugObserver`, `setDemoSession` | `onboarding`, `demo-mode` | `sensor-android` module API |
 | Public index actor | `web-and-area-pages` | `area-cells` publisher |
+| Phone clues `wifi`, `motion`, `cellSource`; moving phones across cells and parents; 5 follows per install (ADR 0064) | product owner order 2026-11-28 | `event-ingest` R1.6, R1.7; `detection-engine` R18; `area-cells` R5.3, R5.4; `alerts-and-light-alarm` R6.10 |
+| Spot by LGA and ward with no location read; opt-in "Where I charge" (one location read at plug-in, outside the `sensor` package) and Wi-Fi and movement clues (ADR 0056, ADR 0063) | product owner order 2026-11-28 | `onboarding` R3.10 to R3.12, R12.4; `sensor-android` R12.3; `app-shell` R4.4, R5.5 |
+| My places: Home plus up to four more, on Now, Settings and the map (ADR 0065) | product owner order 2026-11-28 | `app-shell` R2.7, R4.4, R5.5; `app-map-insights` R1.11 |
+| The Map tab keeps its view, map data and picked hex across tab switches (ADR 0066) | owner request 2026-11-28 | `app-map-insights` R1.12, R4.5; `app-shell` R5.5 |
 
 ## What needs the human
 

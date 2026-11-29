@@ -18,6 +18,7 @@ const base = { ...unplug } as Record<string, unknown>;
 const ALLOWED = new Set([
   'installId', 'seq', 'type', 'elapsedMs', 'cell', 'confidence', 'timeQuality',
   'stopReason', 'reason', 'schedulingDelayMs', 'batteryPct', 'plugType', 'refSeq', 'answer',
+  'wifi', 'motion', 'cellSource',
 ]);
 
 describe('R1 contract fixtures', () => {

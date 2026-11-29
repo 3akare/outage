@@ -34,6 +34,8 @@ Both work from one phone. The map adds neighbours when the server has 3 or more 
 8. THE map SHALL label areas with names from the catalog, never with a street or a place name from outside.
 9. THE map SHALL NOT mark where any one phone is. The spot outline marks only the user's own cell (privacy.md).
 10. THE map SHALL redraw at interaction speed for a city of up to 500 hexes (no per-frame allocation of paths beyond the visible set).
+11. ADDED 2026-11-28 (ADR 0065): THE map SHALL outline each saved place's hexagon with its name, and search SHALL list matching saved places first. WHEN a place is tapped on Now, THE map SHALL open on its hexagon.
+12. ADDED 2026-11-28 (ADR 0066): WHEN the user leaves the Map tab and comes back in the same process, THE map SHALL reopen at the same camera with the last loaded map and SHALL keep the picked hex, the search text and the list view. THE opening flight from all of Lagos to the spot SHALL run once per spot, not on every visit.
 
 ### R2 Cell states and the floor
 1. A cell with fewer than 3 phones SHALL be `NO_DATA`, drawn in a neutral outline with the words "No data". It SHALL look the same as a cell with no sensors (ADR 0007).
@@ -52,6 +54,7 @@ Both work from one phone. The map adds neighbours when the server has 3 or more 
 2. WHEN there is no network, THE Area screen SHALL show the last known map with a banner "Offline. Last update HH:MM".
 3. WHEN there is no cache and no network, THE Area screen SHALL show "No map yet" and the spot's own state from the Power Log.
 4. THE app SHALL refresh the map on open and at most once every 60 seconds while the screen is visible.
+5. ADDED 2026-11-28 (ADR 0066): THE Map tab SHALL keep the last loaded map in memory across tab switches, show it at once on return and refresh in the background; a failed refresh SHALL NOT replace a loaded map. Delete-my-data SHALL clear it.
 
 ### R5 Simulated data
 1. WHEN the data comes from the demo or a replay, THE Area and Insights screens SHALL show a visible label "Simulated" at the top, and the data SHALL carry `simulated: true`.

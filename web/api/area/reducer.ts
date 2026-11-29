@@ -29,6 +29,7 @@ import {
   applyMemberEvent,
   applyRemoval,
   counts,
+  removalApplies,
   expireMembers,
   recentlyArmedCount,
   type Member,
@@ -77,7 +78,17 @@ export interface LoggedEvent {
   confidence: 'HIGH' | 'LOW';
   schedulingDelayMs: number | null;
   movedTo?: string;
+  /**
+   * The cell the install left when this event moved it (ADR 0064). A REPLUG that moved the install (unplugged at home,
+   * plugged in at work) is not restore evidence for a scope that also holds the old cell: there it counts as ARMED.
+   */
+  movedFrom?: string;
+  /** Phone clues (ADR 0064), only when sent. Engine input only; never in a view, a record or a notice. */
+  wifi?: EngineEvent['wifi'];
+  motion?: EngineEvent['motion'];
 }
+/** `movedTo` of a synthetic disarm for a move to another parent (R5.3): no scope of this actor holds the new cell. */
+export const MOVED_AWAY = '-';
 export interface LoggedLabel {
   installId: string;
   unplugSeq: number;
@@ -230,14 +241,19 @@ const bump = (c: Record<string, number>, k: string, n = 1): Record<string, numbe
 const isDetectionItem = (i: IngestedItem): boolean => i.type !== 'ARMED' && i.type !== 'DISARMED';
 const membersMap = (s: AreaState): Map<string, Member> => new Map(Object.entries(s.members));
 
-const toEngineEvent = (e: LoggedEvent): EngineEvent => ({
-  installId: e.installId,
-  seq: e.seq,
-  type: e.type,
-  eventTimeMs: e.eventTimeMs,
-  confidence: e.confidence,
-  schedulingDelayMs: e.schedulingDelayMs,
-});
+const toEngineEvent = (e: LoggedEvent, cells: ReadonlySet<string>): EngineEvent => {
+  const replugAfterMove = e.type === 'REPLUG' && e.movedFrom !== undefined && cells.has(e.movedFrom);
+  return {
+    installId: e.installId,
+    seq: e.seq,
+    type: replugAfterMove ? 'ARMED' : e.type,
+    eventTimeMs: e.eventTimeMs,
+    confidence: e.confidence,
+    schedulingDelayMs: replugAfterMove ? null : e.schedulingDelayMs,
+    ...(e.wifi !== undefined ? { wifi: e.wifi } : {}),
+    ...(e.motion !== undefined ? { motion: e.motion } : {}),
+  };
+};
 const toEngineLabel = (l: LoggedLabel): Label => ({ installId: l.installId, unplugSeq: l.unplugSeq, answer: l.answer });
 
 /** An event belongs to a scope when its cell is in the scope and it is not a MOVED disarm for a move inside the scope. */
@@ -313,7 +329,7 @@ export function reduce(state: AreaState, input: AreaInput, cfg: AreaConfig): { s
         cfg.parentOf,
       );
       members = step.members;
-      if (step.removal) removals.push(step.removal);
+      if (step.removal) removals.push({ ...step.removal, seq: it.seq });
       if (step.synthetic) {
         // R5.1: close the armed interval in the old cell. Same seq as the new event, which no old scope has seen.
         fresh.push({
@@ -338,6 +354,9 @@ export function reduce(state: AreaState, input: AreaInput, cfg: AreaConfig): { s
           eventTimeMs: it.eventTimeMs,
           confidence: it.confidence,
           schedulingDelayMs: it.schedulingDelayMs,
+          ...(step.movedFrom !== null ? { movedFrom: step.movedFrom } : {}),
+          ...(it.wifi !== undefined ? { wifi: it.wifi } : {}),
+          ...(it.motion !== undefined ? { motion: it.motion } : {}),
         });
       }
       if (isDetectionItem(it)) hasDetection = true;
@@ -356,7 +375,23 @@ export function reduce(state: AreaState, input: AreaInput, cfg: AreaConfig): { s
     s.notices = Object.fromEntries(table);
     forceAll = true; // R7.6, refined below to the scopes touching the notice cells
   } else if (input.type === 'REMOVE') {
-    s.members = Object.fromEntries(applyRemoval(membersMap(s), input.request));
+    const req = input.request;
+    const before = membersMap(s);
+    // R5.1 and R5.3 across parents: close the armed interval here too, with the newer event's seq, which no scope here
+    // has seen (the event went to the other parent). A no-op in an engine where the interval is already closed.
+    if (removalApplies(before, req) && req.seq !== undefined) {
+      fresh.push({
+        installId: req.installId,
+        seq: req.seq,
+        type: 'DISARMED',
+        cell: req.oldCell,
+        eventTimeMs: req.timeMs,
+        confidence: 'HIGH',
+        schedulingDelayMs: null,
+        movedTo: MOVED_AWAY,
+      });
+    }
+    s.members = Object.fromEntries(applyRemoval(before, req));
   } else if (input.type === 'DELETE') {
     deleteId = input.installId;
   }
@@ -501,7 +536,7 @@ export function reduce(state: AreaState, input: AreaInput, cfg: AreaConfig): { s
     const prev = engines[ref.key] ?? { kind: ref.kind, cells: [...ref.cells], state: initialState() };
     const evSrc = mode === 'replay' ? s.log : mode === 'feed' ? feed : [];
     const lbSrc = mode === 'replay' ? s.labels : mode === 'feed' ? feedLabels : [];
-    const events = evSrc.filter((e) => inScope(cells, e)).map(toEngineEvent);
+    const events = evSrc.filter((e) => inScope(cells, e)).map((e) => toEngineEvent(e, cells));
     const labels = lbSrc.filter((l) => cells.has(l.cell)).map(toEngineLabel);
     const context = contextFor(ref);
     const r = evaluate(prev.state, { events, labels, context, nowMs }, cfg.params);
