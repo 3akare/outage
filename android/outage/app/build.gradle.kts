@@ -75,14 +75,26 @@ android {
         applicationId = "app.outage"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.1.0"
+        versionCode = 4
+        versionName = "1.1.1"
         // Worker address for the live map. Empty means the labelled demo map (ADR 0022). Set with -PoutageApiBase=https://...
         buildConfigField("String", "API_BASE", "\"" + (providers.gradleProperty("outageApiBase").orNull ?: "") + "\"")
     }
 
+    // One shared debug key in git (ADR 0067), so every build, local or CI, is signed the same way and each release
+    // installs over the last one. Without it Gradle makes a new random debug key per machine, and Android refuses the
+    // update. The password is Android's public debug default: this key proves nothing about who built the APK.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("outage-shared-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     // Release signing (ADR 0061). The values come from the environment, never from this file. The release workflow sets
-    // them from GitHub Actions secrets. Without them the release APK is signed with the debug key so it still installs.
+    // them from GitHub Actions secrets. Without them the release APK is signed with the shared debug key above, so it still installs and updates.
     val releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")?.let { File(it) }?.takeIf { it.isFile }
     val hasReleaseKey = releaseKeystore != null &&
         !System.getenv("RELEASE_KEYSTORE_PASSWORD").isNullOrEmpty() &&
