@@ -48,6 +48,15 @@ class Uploader(
     private var failedAttempts = 0
     private var nextAttemptElapsedMs = 0L
 
+    /**
+     * The network just came back, or the app was opened: forget the back-off so the next [flush] sends at once instead
+     * of waiting out a delay (up to [UploaderConfig.backoffCapMs]) that was chosen while the phone was offline.
+     */
+    fun retryNow() {
+        failedAttempts = 0
+        nextAttemptElapsedMs = 0L
+    }
+
     fun flush(): FlushResult {
         val installId = credentials.installId()
         val token = credentials.token()

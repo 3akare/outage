@@ -156,6 +156,8 @@ class OutageApp : Application() {
                 sensor.start()
                 // A start while unplugged changes the phase without an event; tell visible screens to read again.
                 app.outage.sensor.SensorPulse.bump()
+                // Opening the app also sends anything waiting, at once (the driver exists from the first start).
+                upload?.retryNow()
                 if (upload == null && BuildConfig.API_BASE.isNotBlank()) {
                     // ADR 0063: each event carries the cell fixed when it was recorded (where the phone was charging) and
                     // its clues; the home spot is only the fallback for events with no stamp.
@@ -163,6 +165,8 @@ class OutageApp : Application() {
                     val outbox = SensorOutbox(sensor, here, onCellUsed = credentials::rememberCell) { onboarding.load()?.cell }
                     upload = UploadDriver(IngestApi(BuildConfig.API_BASE, UrlConnectionPost), credentials, sensor, outbox)
                         .also { d -> here.onSettled = { d.nudge() }; d.start() }
+                    // Events queued while offline go out as soon as the internet is back, not after the retry delay.
+                    app.outage.net.NetworkWatch(this) { upload?.retryNow() }.start()
                     // Daily anonymous diagnostics, only with the user's opt-in (field-telemetry R1.1).
                     TelemetryDriver(this, IngestApi(BuildConfig.API_BASE, UrlConnectionPost), credentials, sensor, consent).start()
                 }

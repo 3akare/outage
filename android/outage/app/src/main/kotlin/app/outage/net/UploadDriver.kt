@@ -43,7 +43,8 @@ class PrefsCredentials(context: Context) : CredentialsProvider {
 
 /**
  * event-ingest task 10: drives the [Uploader] on one background thread. Triggers: start, every new detection event from
- * the sensor listener (prompt upload, R9.1), and the delay the Uploader asks for. Registers once on first run.
+ * the sensor listener (prompt upload, R9.1), the delay the Uploader asks for, the network coming back and the app
+ * being opened ([retryNow]). Registers once on first run.
  * Nothing runs when `BuildConfig.API_BASE` is empty (demo builds, ADR 0024).
  */
 class UploadDriver(
@@ -70,6 +71,15 @@ class UploadDriver(
 
     /** A held event may be ready (its cell or clues arrived). */
     fun nudge() = kick(0)
+
+    /**
+     * The phone is back online ([NetworkWatch]) or the app was opened: drop the back-off and upload now, so events queued
+     * offline (a blackout seen on home Wi-Fi) reach the server in seconds, not after the up-to-5-minute retry delay.
+     */
+    fun retryNow() {
+        exec.execute { uploader.retryNow() }
+        kick(0)
+    }
 
     @Synchronized
     private fun kick(delayMs: Long) {
