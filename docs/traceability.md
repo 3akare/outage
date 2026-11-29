@@ -38,6 +38,7 @@ Tests in `android/outage/app/src/test/kotlin/app/outage/sensor/` (`SensorCoreTes
 | R8 | I5 | `I5_batch_isolation` | 4 | test written (`web/test/handlers.test.ts`) |
 | R9.7, R10, R4.3 | I6 (supports P9) | `I6_excluded_events` | 5 | test written (`web/test/core.test.ts`) |
 | R9 | I7 | `I7_uploader_convergence_under_any_failure_pattern` (`android/outage/app/src/test/kotlin/app/outage/net/UploaderTest.kt`) | 6 | test written |
+| R9.8 | - | `retry_now_skips_the_back_off_after_the_network_returns` (`UploaderTest.kt`), `NetworkWatchTest` (`android/outage/app/src/test/kotlin/app/outage/net/NetworkWatchTest.kt`) | - | test written |
 | R1 | I8 | `I8_strict_schema` | 2 | test written (`core/shared/test/ingest.test.ts`) |
 | R11 | I9 | `I9_write_behind_state` | 7 | test written (`web/test/core.test.ts`) |
 | R7, R8, R12.1 | - | `web/test/integration.test.ts` (Workers runtime) | 8 | test written |
