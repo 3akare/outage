@@ -61,7 +61,7 @@ jobs:
             printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           else
-            echo "::warning::No release keystore secret. The APK will be signed with the debug key."
+            echo "::notice::No release keystore secret. The APK is signed with the shared debug key in git (ADR 0067), so it updates over earlier releases."
           fi
       - name: Fail on a half-set signing config
         env:

@@ -24,6 +24,8 @@ __pycache__/
 *.p12
 *.jks
 *.keystore
+# The shared debug key is public on purpose (ADR 0067).
+!android/outage/app/outage-shared-debug.keystore
 service-account*.json
 google-services.json
 
