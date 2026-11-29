@@ -11,14 +11,14 @@
   // The deploy's version id, so the page cache never serves pages from the deploy before:
   // https://developers.cloudflare.com/workers/runtime-apis/bindings/version-metadata/
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Public, non-secret values (ADR 0024). APK_URL is the direct link to the v1.1.0 release APK, with its version, size and
+  // Public, non-secret values (ADR 0024). APK_URL is the direct link to the v1.1.1 release APK, with its version, size and
   // SHA-256 from apk-info (release-apk skill). Update all four together for each release.
   "vars": {
     "SITE_ORIGIN": "https://outage-api.bakaredavid007.workers.dev",
-    "APK_URL": "https://github.com/3akare/outage/releases/download/v1.1.0/outage-1.1.0.apk",
-    "APK_VERSION": "1.1.0",
+    "APK_URL": "https://github.com/3akare/outage/releases/download/v1.1.1/outage-1.1.1.apk",
+    "APK_VERSION": "1.1.1",
     "APK_SIZE_BYTES": "61751742",
-    "APK_SHA256": "3716d4c3f6081bb6d545462f116dac92d888ed9c12732fe3eeab615fb89de02a"
+    "APK_SHA256": "042e4ed200f637a5b129e3dbb29347995e31f5563929651d8b2a0d0d3ca2278b"
   },
   "durable_objects": {
     "bindings": [
