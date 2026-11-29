@@ -8,7 +8,7 @@ The landing page button "Get Outage for Android" opens `https://github.com/3akar
 ## Decision
 - `.github/workflows/release.yml` runs when a tag like `v1.0.0` is pushed (digits only, so `v1.0.0-rc1` does not publish). It first fails if the tag differs from `versionName` in `build.gradle.kts`, or if the keystore secret is set but a password or alias secret is empty. It decodes the optional Firebase config, runs the unit tests and lint, builds `assembleRelease`, renames the file `outage-<version>.apk` and runs `gh release create --latest`. It is not a prerelease and not a draft, so `/releases/latest` resolves to it.
 - Signing reads four environment variables set from GitHub secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`. `android/outage/app/build.gradle.kts` uses them when all are present. If any is missing the release build is signed with the debug key, so the release always installs. No password or keystore is in git.
-- Version is 1.0.0, `versionCode` 2.
+- Version is 1.0.0, `versionCode` 2. (1.1.0, `versionCode` 3, on 2026-11-29: My places, Where I charge, Wi-Fi and movement clues, the Map tab keeps its view; ADRs 0063 to 0066.)
 
 ## Caveat: changing the key
 Android only updates an app when the new APK has the same signing key. If the first release is debug-signed and a later one is signed with a real key (or the reverse), people must uninstall the app and install again. Their local data goes with it. Pick the real key before the first public release if you can. After that, never change it.
