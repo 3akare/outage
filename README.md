@@ -27,7 +27,6 @@ In Lagos the power goes out many times a day. People shout "Up NEPA!" when it co
 | Live site | https://outage-api.bakaredavid007.workers.dev |
 | The app in your browser (works on any phone or laptop) | https://outage-api.bakaredavid007.workers.dev/app/simulate |
 | Android app (APK, v1.1.1) | https://github.com/3akare/outage/releases/download/v1.1.1/outage-1.1.1.apk ([all releases](https://github.com/3akare/outage/releases/latest)) |
-| Step by step for judges | [docs/submission/judge-testing.md](docs/submission/judge-testing.md) |
 
 The browser app runs a simulated Lagos blackout built by the real detection engine. It always says "Simulated". To watch it, open `/app/simulate`, then tap **Replay a blackout here** on the Now tab. You can also open **Settings** and tap **Replay a blackout**.
 
@@ -54,7 +53,7 @@ More: [docs/visual/](docs/visual/).
 
 ## How we used Kiro
 
-Read [docs/submission/how-kiro-was-used.md](docs/submission/how-kiro-was-used.md). It covers specs, steering, hooks, custom agents, MCP, property-based testing, skills and the Kiro Power, with file paths. The build log is [docs/kiro-log.md](docs/kiro-log.md). All Kiro files are in [.kiro/](.kiro/).
+All Kiro files are in [.kiro/](.kiro/): steering, specs, hooks, skills and custom agents. The MCP setup is in [docs/mcp-servers.md](docs/mcp-servers.md), the Kiro Power in [powers/grid-sensing/](powers/grid-sensing/) and the property-test map in [docs/traceability.md](docs/traceability.md). The build log is [docs/kiro-log.md](docs/kiro-log.md).
 
 The rest of this file is for developers.
 
